@@ -92,6 +92,9 @@ export default async function HostReviewsPage({
                     <td>
                       <div className="flex flex-wrap gap-1.5">
                         <Badge tone={review.status}>{review.status}</Badge>
+                        <Badge tone={review.user.isVerified ? 'APPROVED' : 'PENDING'}>
+                          {review.user.isVerified ? 'Verified' : 'Not verified'}
+                        </Badge>
                         {review.user.canHostOverride ? <Badge tone="APPROVED">Can host</Badge> : null}
                       </div>
                     </td>

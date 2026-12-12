@@ -16,11 +16,11 @@ const config: Config = {
         line: '#d7d0c0',
         brand: '#0f766e',
         'brand-soft': '#d8eee9',
-        saffron: '#b45309',
+        saffron: '#9a4a0a',
         'saffron-soft': '#f7e5c8',
         danger: '#b42318',
         'danger-soft': '#fbe4e1',
-        muted: '#667085',
+        muted: '#5c6675',
       },
       boxShadow: {
         panel: '0 18px 50px rgba(24, 32, 43, 0.10)',
