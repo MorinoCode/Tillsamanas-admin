@@ -24,6 +24,65 @@ const report = {
   targetUser: { id: 'u2', name: 'Nima Target', email: 'nima@example.test', deletedAt: null },
 };
 
+const appeal = {
+  id: 'a1',
+  userId: 'u2',
+  suspensionReason: 'Repeated harassment',
+  suspendedUntil: '2026-12-19T09:00:00.000Z',
+  message: 'Please review this suspension.',
+  status: 'PENDING',
+  createdAt: '2026-12-12T09:00:00.000Z',
+  decidedAt: null,
+  decidedBy: null,
+  decisionNote: null,
+  user: { id: 'u2', name: 'Nima Target', email: 'nima@example.test', deletedAt: null },
+};
+
+const hostReview = {
+  id: 'h1',
+  userId: 'u2',
+  note: 'Please verify my hosting request.',
+  status: 'PENDING',
+  reviewedAt: null,
+  reviewedBy: null,
+  createdAt: '2026-12-12T09:00:00.000Z',
+  user: {
+    id: 'u2',
+    name: 'Nima Target',
+    email: 'nima@example.test',
+    city: 'Stockholm',
+    isVerified: false,
+    canHostOverride: false,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    deletedAt: null,
+  },
+};
+
+const auditAction = {
+  id: 'act-1',
+  moderatorId: 'mod-1',
+  action: 'USER_SUSPENDED',
+  targetType: 'USER',
+  targetId: 'u2',
+  reason: 'Repeated harassment',
+  metadata: null,
+  createdAt: '2026-12-12T10:00:00.000Z',
+  moderator: { name: moderator.name, email: moderator.email },
+};
+
+const authEvent = {
+  id: 'evt-1',
+  moderatorId: 'mod-1',
+  email: moderator.email,
+  event: 'LOGIN_SUCCEEDED',
+  sessionId: 's1',
+  ip: '127.0.0.1',
+  userAgent: 'Playwright',
+  reason: null,
+  metadata: null,
+  createdAt: '2026-12-12T10:00:00.000Z',
+};
+
 let reauthenticated = false;
 let read = false;
 let resolved = false;
@@ -175,16 +234,17 @@ const server = http.createServer(async (req, res) => {
     resolved = true;
     return json(res, 200, { success: true, message: 'Report dismissed' });
   }
-  if (path === '/appeals' && method === 'GET') return json(res, 200, { success: true, count: 0, hasMore: false, nextCursor: null, data: [] });
-  if (path === '/host-reviews' && method === 'GET') return json(res, 200, { success: true, count: 0, data: [] });
+  if (path === '/appeals' && method === 'GET') return json(res, 200, { success: true, count: 1, hasMore: false, nextCursor: null, data: [appeal] });
+  if (path === '/appeals/a1' && method === 'GET') return json(res, 200, { success: true, data: appeal });
+  if (path === '/host-reviews' && method === 'GET') return json(res, 200, { success: true, count: 1, data: [hostReview] });
   if (path === '/auth/sessions' && method === 'GET') {
     return json(res, 200, {
       success: true,
       data: [{ id: 's1', ip: '127.0.0.1', userAgent: 'Playwright', createdAt: new Date().toISOString(), lastSeenAt: new Date().toISOString(), idleExpiresAt: new Date().toISOString(), absoluteExpiresAt: new Date().toISOString(), reauthenticatedAt: null, revokedAt: null, revokedReason: null, current: true }],
     });
   }
-  if (path === '/actions' && method === 'GET') return json(res, 200, { success: true, data: [] });
-  if (path === '/auth-events' && method === 'GET') return json(res, 200, { success: true, count: 0, data: [] });
+  if (path === '/actions' && method === 'GET') return json(res, 200, { success: true, data: [auditAction] });
+  if (path === '/auth-events' && method === 'GET') return json(res, 200, { success: true, count: 1, data: [authEvent] });
   if (path === '/auth/sessions/revoke-others' && method === 'POST') return json(res, 200, { success: true, data: { revoked: 0 } });
 
   const memberAction = path.match(/^\/users\/([^/]+)\/(suspend|unsuspend)$/);

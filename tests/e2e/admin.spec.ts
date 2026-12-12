@@ -66,6 +66,7 @@ test('applies direct member and content enforcement', async ({ page, request }) 
   await page.getByLabel('Reason', { exact: true }).fill('Repeated harassment');
   await page.getByRole('button', { name: 'Suspend member', exact: true }).click();
   const suspendDialog = page.getByRole('dialog', { name: 'Suspend this member?' });
+  await expect(suspendDialog).toContainText('u2');
   await suspendDialog.getByRole('button', { name: 'Suspend member', exact: true }).click();
 
   const reauth = page.getByRole('dialog', { name: 'Confirm this action' });
@@ -87,6 +88,7 @@ test('applies direct member and content enforcement', async ({ page, request }) 
   await page.getByLabel('Reason (optional)').fill('Graphic content');
   await page.getByRole('button', { name: 'Hide event', exact: true }).click();
   const hideDialog = page.getByRole('dialog', { name: 'Hide this event?' });
+  await expect(hideDialog).toContainText('e1');
   await hideDialog.getByRole('button', { name: 'Hide event', exact: true }).click();
   await expect(page.getByText('Event hidden.')).toBeVisible();
 
@@ -105,11 +107,16 @@ test('opens the appeal, host, session and audit screens', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Appeals' }).first().click();
   await expect(page.getByRole('heading', { name: 'Appeals', exact: true })).toBeVisible();
-  await expect(page.getByText('No appeals here')).toBeVisible();
+  await expect(page.getByText('Nima Target')).toBeVisible();
+  await page.getByRole('link', { name: 'Review', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Review the suspension' })).toBeVisible();
+  await expect(page.getByText('Please review this suspension.')).toBeVisible();
+  await expect(page.getByText('nima@example.test')).toBeVisible();
 
   await page.getByRole('link', { name: 'Host reviews' }).first().click();
   await expect(page.getByRole('heading', { name: 'Host reviews', exact: true })).toBeVisible();
-  await expect(page.getByText('No host requests')).toBeVisible();
+  await expect(page.getByText('Please verify my hosting request.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Approve hosting' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Sessions' }).first().click();
   await expect(page.getByRole('heading', { name: 'Sessions', exact: true })).toBeVisible();
@@ -118,7 +125,9 @@ test('opens the appeal, host, session and audit screens', async ({ page }) => {
   await page.getByRole('link', { name: 'Audit' }).first().click();
   await expect(page.getByRole('heading', { name: 'Audit', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Moderation actions', exact: true })).toBeVisible();
+  await expect(page.getByText('USER_SUSPENDED')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Sign-in events', exact: true })).toBeVisible();
+  await expect(page.getByText('LOGIN_SUCCEEDED')).toBeVisible();
 });
 
 test('keeps the mobile shell usable without page overflow', async ({ page }) => {
