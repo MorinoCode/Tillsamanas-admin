@@ -1,8 +1,12 @@
 node_modules/
 .next/
-dist/
+out/
 coverage/
-*.log
+test-results/
+playwright-report/
+blob-report/
 .env
-.env.*
-!.env.example
+.env.local
+.env.*.local
+*.tsbuildinfo
+.DS_Store

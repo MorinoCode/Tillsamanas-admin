@@ -1,0 +1,31 @@
+const ID = '[A-Za-z0-9_-]+';
+
+const ALLOWED = [
+  /^me$/,
+  /^stats$/,
+  /^actions$/,
+  /^auth-events$/,
+  /^reports$/,
+  new RegExp(`^reports/${ID}$`),
+  new RegExp(`^reports/${ID}/evidence$`),
+  new RegExp(`^reports/${ID}/(read|resolve|dismiss)$`),
+  /^appeals$/,
+  new RegExp(`^appeals/${ID}$`),
+  new RegExp(`^appeals/${ID}/(accept|reject)$`),
+  /^host-reviews$/,
+  new RegExp(`^host-reviews/${ID}/(approve|reject)$`),
+  /^auth\/sessions$/,
+  /^auth\/sessions\/revoke-others$/,
+  new RegExp(`^auth/sessions/${ID}/revoke$`),
+];
+
+/**
+ * The browser sends a path under /api/moderation. Keep it relative, refuse
+ * dot segments and only forward routes the admin panel actually uses.
+ */
+export function normalizeModerationPath(segments: string[]): string | null {
+  if (segments.length === 0) return null;
+  if (segments.some((segment) => !segment || segment === '.' || segment === '..')) return null;
+  const path = segments.join('/');
+  return ALLOWED.some((pattern) => pattern.test(path)) ? `/${path}` : null;
+}
