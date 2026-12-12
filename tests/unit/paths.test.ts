@@ -21,6 +21,12 @@ describe('normalizeModerationPath', () => {
       ['host-reviews'],
       ['host-reviews', 'h1', 'approve'],
       ['host-reviews', 'h1', 'reject'],
+      ['users', 'u1', 'suspend'],
+      ['users', 'u1', 'unsuspend'],
+      ['messages', 'm1', 'hide'],
+      ['messages', 'm1', 'restore'],
+      ['events', 'e1', 'hide'],
+      ['events', 'e1', 'restore'],
       ['auth', 'sessions'],
       ['auth', 'sessions', 'revoke-others'],
       ['auth', 'sessions', 's1', 'revoke'],
@@ -40,8 +46,11 @@ describe('normalizeModerationPath', () => {
     expect(normalizeModerationPath(['auth', 'logout'])).toBeNull();
     expect(normalizeModerationPath(['reports', 'r1', 'delete'])).toBeNull();
     expect(normalizeModerationPath(['users', 'u1'])).toBeNull();
-    expect(normalizeModerationPath(['events', 'e1', 'hide'])).toBeNull();
-    expect(normalizeModerationPath(['messages', 'm1', 'restore'])).toBeNull();
+    expect(normalizeModerationPath(['users', 'u1', 'delete'])).toBeNull();
+    expect(normalizeModerationPath(['events', 'e1', 'delete'])).toBeNull();
+    expect(normalizeModerationPath(['messages', 'm1', 'delete'])).toBeNull();
+    expect(normalizeModerationPath(['users', 'u1', 'suspend', 'extra'])).toBeNull();
+    expect(normalizeModerationPath(['users', 'a'.repeat(129), 'suspend'])).toBeNull();
     expect(normalizeModerationPath(['reports', '../me'])).toBeNull();
     expect(normalizeModerationPath(['reports', 'r1', 'evidence', 'extra'])).toBeNull();
   });

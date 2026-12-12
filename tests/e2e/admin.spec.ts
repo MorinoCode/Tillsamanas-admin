@@ -54,6 +54,51 @@ test('resolves a profile report after a step-up reauthentication', async ({ page
   expect(await state.json()).toMatchObject({ reauthenticated: true, resolved: true });
 });
 
+test('applies direct member and content enforcement', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page);
+
+  await page.getByRole('link', { name: 'Enforcement' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Members and content' })).toBeVisible();
+
+  await page.getByLabel('Member ID').fill('u2');
+  await page.getByLabel('Suspension days').fill('7');
+  await page.getByLabel('Reason', { exact: true }).fill('Repeated harassment');
+  await page.getByRole('button', { name: 'Suspend member', exact: true }).click();
+  const suspendDialog = page.getByRole('dialog', { name: 'Suspend this member?' });
+  await suspendDialog.getByRole('button', { name: 'Suspend member', exact: true }).click();
+
+  const reauth = page.getByRole('dialog', { name: 'Confirm this action' });
+  await expect(reauth).toBeVisible();
+  await reauth.getByLabel('Password').fill(password);
+  await reauth.getByLabel('Authenticator or recovery code').fill(code);
+  await reauth.getByRole('button', { name: 'Confirm' }).click();
+  await expect(page.getByText('Member suspended.')).toBeVisible();
+
+  let state = await (await request.get('http://127.0.0.1:4999/__state')).json();
+  expect(state).toMatchObject({ memberSuspended: true });
+
+  await page.getByRole('button', { name: 'Unsuspend member', exact: true }).click();
+  const unsuspendDialog = page.getByRole('dialog', { name: 'Lift this suspension?' });
+  await unsuspendDialog.getByRole('button', { name: 'Unsuspend member', exact: true }).click();
+  await expect(page.getByText('Member unsuspended.')).toBeVisible();
+
+  await page.getByLabel('Event ID').fill('e1');
+  await page.getByLabel('Reason (optional)').fill('Graphic content');
+  await page.getByRole('button', { name: 'Hide event', exact: true }).click();
+  const hideDialog = page.getByRole('dialog', { name: 'Hide this event?' });
+  await hideDialog.getByRole('button', { name: 'Hide event', exact: true }).click();
+  await expect(page.getByText('Event hidden.')).toBeVisible();
+
+  state = await (await request.get('http://127.0.0.1:4999/__state')).json();
+  expect(state).toMatchObject({ memberSuspended: false, hiddenContent: 'EVENT' });
+
+  await page.getByRole('button', { name: 'Restore event', exact: true }).click();
+  const restoreDialog = page.getByRole('dialog', { name: 'Restore this event?' });
+  await restoreDialog.getByRole('button', { name: 'Restore event', exact: true }).click();
+  await expect(page.getByText('Event visible.')).toBeVisible();
+});
+
 test('opens the appeal, host, session and audit screens', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page);

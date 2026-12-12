@@ -1,4 +1,4 @@
-const ID = '[A-Za-z0-9_-]+';
+const ID = '[A-Za-z0-9_-]{1,128}';
 
 const ALLOWED = [
   /^me$/,
@@ -14,6 +14,9 @@ const ALLOWED = [
   new RegExp(`^appeals/${ID}/(accept|reject)$`),
   /^host-reviews$/,
   new RegExp(`^host-reviews/${ID}/(approve|reject)$`),
+  new RegExp(`^users/${ID}/(suspend|unsuspend)$`),
+  new RegExp(`^messages/${ID}/(hide|restore)$`),
+  new RegExp(`^events/${ID}/(hide|restore)$`),
   /^auth\/sessions$/,
   /^auth\/sessions\/revoke-others$/,
   new RegExp(`^auth/sessions/${ID}/revoke$`),

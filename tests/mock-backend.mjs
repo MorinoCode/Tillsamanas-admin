@@ -27,6 +27,8 @@ const report = {
 let reauthenticated = false;
 let read = false;
 let resolved = false;
+let memberSuspended = false;
+let hiddenContent = null;
 
 function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -59,7 +61,9 @@ const server = http.createServer(async (req, res) => {
   const method = req.method || 'GET';
 
   if (path === '/health') return json(res, 200, { ok: true });
-  if (path === '/__state') return json(res, 200, { reauthenticated, read, resolved });
+  if (path === '/__state') {
+    return json(res, 200, { reauthenticated, read, resolved, memberSuspended, hiddenContent });
+  }
 
   if (path === '/auth/login' && method === 'POST') {
     const input = await body(req);
@@ -69,6 +73,8 @@ const server = http.createServer(async (req, res) => {
     reauthenticated = false;
     read = false;
     resolved = false;
+    memberSuspended = false;
+    hiddenContent = null;
     return json(res, 200, {
       success: true,
       data: { mfaRequired: true, challengeToken: 'challenge-token-value-123456', expiresInSeconds: 300 },
@@ -180,6 +186,33 @@ const server = http.createServer(async (req, res) => {
   if (path === '/actions' && method === 'GET') return json(res, 200, { success: true, data: [] });
   if (path === '/auth-events' && method === 'GET') return json(res, 200, { success: true, count: 0, data: [] });
   if (path === '/auth/sessions/revoke-others' && method === 'POST') return json(res, 200, { success: true, data: { revoked: 0 } });
+
+  const memberAction = path.match(/^\/users\/([^/]+)\/(suspend|unsuspend)$/);
+  if (memberAction && method === 'POST') {
+    if (!reauthenticated) {
+      return json(res, 403, { success: false, code: 'REAUTH_REQUIRED', message: 'Confirm your password and authenticator code.' });
+    }
+    if (memberAction[1] !== 'u2') return json(res, 404, { success: false, message: 'User not found' });
+    const input = await body(req);
+    if (memberAction[2] === 'suspend' && (!input.reason || input.reason.length < 3)) {
+      return json(res, 400, { success: false, code: 'VALIDATION_ERROR', message: 'A reason is required.' });
+    }
+    memberSuspended = memberAction[2] === 'suspend';
+    return json(res, 200, { success: true, data: { id: 'u2', suspended: memberSuspended } });
+  }
+
+  const contentAction = path.match(/^\/(events|messages)\/([^/]+)\/(hide|restore)$/);
+  if (contentAction && method === 'POST') {
+    if (!reauthenticated) {
+      return json(res, 403, { success: false, code: 'REAUTH_REQUIRED', message: 'Confirm your password and authenticator code.' });
+    }
+    const expectedId = contentAction[1] === 'events' ? 'e1' : 'm1';
+    if (contentAction[2] !== expectedId) return json(res, 404, { success: false, message: 'Content not found' });
+    const kind = contentAction[1] === 'events' ? 'EVENT' : 'MESSAGE';
+    hiddenContent = contentAction[3] === 'hide' ? kind : null;
+    return json(res, 200, { success: true });
+  }
+
   return json(res, 404, { success: false, message: 'Not found in test backend' });
 });
 
