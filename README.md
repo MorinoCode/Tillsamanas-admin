@@ -1,23 +1,127 @@
 # Tillsamanas Admin
 
-Reserved workspace for the Tillsamanas admin panel.
+The operations desk for reports, appeals, host reviews, moderator sessions and
+the audit trail. It is a separate Next.js 15 app, not part of the member web
+build.
 
-Status: scaffold only. The panel is not implemented yet.
+## Stack
 
-This repository will stay separate from the member web app and the moderator
-console. Add application code, deployment files and its own checks here when
-the admin panel starts.
+- Next.js 15 App Router, React 18, TypeScript (strict)
+- Tailwind CSS, local UI components, no client-side data library
+- Vitest + Testing Library for unit and security tests
+- Playwright against a local moderation API stub for browser flows
+- Node's `crypto` (AES-256-GCM) for the encrypted admin session cookie
 
-Do not commit runtime secrets. Keep local values in an ignored `.env` file.
+## Run locally
 
-## Push later
-
-The local repository already has `origin` set to
-`https://github.com/MorinoCode/Tillsamanas-admin.git`. When application work
-starts, commit it here and run:
+Requirements: Node 22+, npm, and the backend moderation API on port 4000.
 
 ```bash
-git push -u origin main
+npm ci
+cp .env.example .env.local
+# Set a unique 32+ character ADMIN_SESSION_SECRET in .env.local
+npm run dev
 ```
 
-The repository is intentionally not pushed yet.
+Open <http://127.0.0.1:3355>. The backend must be reachable at
+`ADMIN_API_URL` (default `http://127.0.0.1:4000/api/v1/moderation`).
+
+The backend must allowlist the **admin server's** egress IP in
+`MODERATION_IP_ALLOWLIST`. The backend sees the admin server, not the operator's
+browser, so do not add the operator's home or office IP for this flow. If the
+admin server uses a proxy, add the proxy egress IP and set the backend's
+`MODERATION_TRUSTED_PROXY_IPS` to that exact proxy range.
+
+## Environment
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `ADMIN_API_URL` | no | Moderation API base URL, including `/api/v1/moderation`. |
+| `ADMIN_SESSION_SECRET` | production | 32+ random characters. Encrypts the admin cookie. Never expose it to the browser or commit it. |
+
+Generate a secret with `openssl rand -base64 48`. The app refuses to seal a
+session in production when the secret is shorter than 32 characters.
+
+## Auth and security model
+
+The browser never holds a moderator bearer token.
+
+1. `POST /api/session/login` forwards the email and password to the backend.
+2. The backend returns a short-lived MFA challenge.
+3. `POST /api/session/mfa` verifies the code, receives the moderator token and
+   writes an AES-256-GCM encrypted, `HttpOnly`, `SameSite=Strict`, `Secure`
+   cookie. The cookie has no readable payload for page script.
+4. Authenticated pages call the admin BFF. `app/api/moderation/[...path]`
+   checks the cookie, enforces a route allowlist and forwards the bearer token
+   server-to-server.
+5. A destructive action that returns `403 REAUTH_REQUIRED` opens the
+   password + authenticator dialog, calls `/api/session/reauth`, then retries
+   the action once. No token or password is kept after the request.
+
+Additional controls:
+
+- Every mutation checks `Origin`/`Host`; a cross-site form post is rejected
+  with `403 CSRF_REJECTED`.
+- Only `GET` and `POST` reach the proxy. The proxy only permits the routes the
+  panel uses.
+- Security headers set `frame-ancestors 'none'`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: no-referrer`, a restrictive CSP in production and
+  `X-Robots-Tag: noindex`.
+- The UI is English; evidence and audit views are read-only.
+- The panel uses a BFF because the backend's cookie is scoped to the API host
+  and the moderation allowlist gates the API. Pointing the browser directly at
+  the API would break the origin and cookie contract.
+
+## Screens
+
+| Route | Purpose |
+| --- | --- |
+| `/login` | Password + MFA sign-in. |
+| `/overview` | Queue counts, SLA owners and response targets. |
+| `/reports` | Newest, unread, urgent and overdue queues with keyset paging. |
+| `/reports/[id]` | Report detail, explicit evidence view, mark read, resolve, dismiss. |
+| `/appeals` | Suspension appeals with accept/reject and a decision note. |
+| `/host-reviews` | Host requests with approve/reject. |
+| `/sessions` | Moderator session inventory and revocation. |
+| `/audit` | Recent moderation actions and sign-in events. |
+
+Report resolution of a `PROFILE` target also applies the suspension. Rejecting a
+host review never clears an existing `canHostOverride`. An appeal accept returns
+a conflict if the member was suspended again after the appeal was filed.
+
+## Checks
+
+```bash
+npm run lint
+npm run typecheck
+npm run test:coverage
+npm run build
+npm run test:e2e
+```
+
+`test:coverage` enforces 100% statements, branches, functions and lines on the
+security-sensitive `lib` modules. `test:e2e` starts a local mock API and the
+Next dev server; it covers sign-in, MFA, sign-out, a resolve action with
+re-authentication and the 375 px shell. It does not need backend credentials or
+a database.
+
+## Deployment
+
+Build the standalone image:
+
+```bash
+docker build -t tillsamanas-admin .
+docker run --rm -p 3355:3355 \
+  -e ADMIN_API_URL=https://api.example.com/api/v1/moderation \
+  -e ADMIN_SESSION_SECRET="$(openssl rand -base64 48)" \
+  tillsamanas-admin
+```
+
+Put the container behind TLS. In production the session cookie is `Secure`, so
+plain HTTP cannot keep a session. The container listens on `0.0.0.0:3355` only
+inside the container network; publish it through the TLS reverse proxy, not
+directly to the internet. Add the proxy/admin egress address to the backend
+moderation allowlist as described above.
+
+Health check: `GET /login` returns the sign-in shell with `200`. It does not
+call the backend and is safe for a container probe.
