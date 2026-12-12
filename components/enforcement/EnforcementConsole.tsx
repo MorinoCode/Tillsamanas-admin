@@ -105,7 +105,7 @@ export function EnforcementConsole() {
             label="Suspend member"
             pendingLabel="Suspending…"
             confirmTitle="Suspend this member?"
-            confirmBody={`The member will be suspended for ${days} ${days === 1 ? 'day' : 'days'}. Sign-in, chat, RSVP and hosting will stop.`}
+            confirmBody={`Member ${member} will be suspended for ${days} ${days === 1 ? 'day' : 'days'}. Sign-in, chat, RSVP and hosting will stop.`}
             variant="danger"
             disabled={!memberValid || !daysValid || !memberReasonValid}
             action={() =>
@@ -120,7 +120,7 @@ export function EnforcementConsole() {
             label="Unsuspend member"
             pendingLabel="Unsuspending…"
             confirmTitle="Lift this suspension?"
-            confirmBody="The member can sign in and use the community again immediately. This does not restore deleted content."
+            confirmBody={`Member ${member} can sign in and use the community again immediately. This does not restore deleted content.`}
             disabled={!memberValid}
             action={() => adminClientRequest(`users/${member}/unsuspend`, { method: 'POST', body: {} })}
             onSuccess={() => setNotice('Member unsuspended.')}
@@ -195,7 +195,7 @@ export function EnforcementConsole() {
             label={`Hide ${contentLabel}`}
             pendingLabel="Hiding…"
             confirmTitle={`Hide this ${contentLabel}?`}
-            confirmBody="Members will no longer see it. The audit trail keeps who hid it and why."
+            confirmBody={`The ${contentLabel} ${content} will no longer be visible to members. The audit trail keeps who hid it and why.`}
             variant="danger"
             disabled={!contentValid || !contentReasonValid}
             action={() =>
@@ -210,7 +210,7 @@ export function EnforcementConsole() {
             label={`Restore ${contentLabel}`}
             pendingLabel="Restoring…"
             confirmTitle={`Restore this ${contentLabel}?`}
-            confirmBody="The content becomes visible to members again. The audit trail keeps the restore action."
+            confirmBody={`The ${contentLabel} ${content} becomes visible to members again. The audit trail keeps the restore action.`}
             disabled={!contentValid}
             action={() => adminClientRequest(`${contentPath}/${content}/restore`, { method: 'POST', body: {} })}
             onSuccess={() => setNotice(contentType === 'EVENT' ? 'Event visible.' : 'Message visible.')}
