@@ -15,13 +15,13 @@ export default defineConfig({
     {
       command: 'node tests/mock-backend.mjs',
       url: 'http://127.0.0.1:4999/health',
-      reuseExistingServer: true,
+      reuseExistingServer: false,
       timeout: 20_000,
     },
     {
       command: 'npm run dev',
       url: 'http://localhost:3355/login',
-      reuseExistingServer: true,
+      reuseExistingServer: false,
       timeout: 120_000,
       env: {
         ADMIN_API_URL: 'http://127.0.0.1:4999',

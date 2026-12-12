@@ -54,6 +54,28 @@ test('resolves a profile report after a step-up reauthentication', async ({ page
   expect(await state.json()).toMatchObject({ reauthenticated: true, resolved: true });
 });
 
+test('opens the appeal, host, session and audit screens', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page);
+
+  await page.getByRole('link', { name: 'Appeals' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Appeals', exact: true })).toBeVisible();
+  await expect(page.getByText('No appeals here')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Host reviews' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Host reviews', exact: true })).toBeVisible();
+  await expect(page.getByText('No host requests')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Sessions' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Sessions', exact: true })).toBeVisible();
+  await expect(page.getByText('This browser')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Audit' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Audit', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Moderation actions', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign-in events', exact: true })).toBeVisible();
+});
+
 test('keeps the mobile shell usable without page overflow', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await signIn(page);
