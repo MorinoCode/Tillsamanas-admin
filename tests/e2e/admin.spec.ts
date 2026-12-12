@@ -61,7 +61,16 @@ test('applies direct member and content enforcement', async ({ page, request }) 
   await page.getByRole('link', { name: 'Enforcement' }).first().click();
   await expect(page.getByRole('heading', { name: 'Members and content' })).toBeVisible();
 
-  await page.getByLabel('Member ID').fill('u2');
+  await page.getByLabel('Find a member').fill('Nima');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  const useMember = page.getByRole('button', { name: 'Use Nima Target as the member' });
+  await expect(useMember).toBeVisible();
+  await useMember.click();
+  await expect(page.getByLabel('Member ID')).toHaveValue('u2');
+  await expect(
+    page.getByText('Selected Nima Target. Review the member before acting.')
+  ).toBeVisible();
+
   await page.getByLabel('Suspension days').fill('7');
   await page.getByLabel('Reason', { exact: true }).fill('Repeated harassment');
   await page.getByRole('button', { name: 'Suspend member', exact: true }).click();

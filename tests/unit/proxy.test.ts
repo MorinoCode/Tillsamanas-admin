@@ -93,6 +93,30 @@ describe('moderation BFF guards', () => {
     });
   });
 
+  it('forwards an allowed member search query', async () => {
+    backendRequestMock.mockResolvedValueOnce({
+      success: true,
+      count: 0,
+      hasMore: false,
+      nextCursor: null,
+      data: [],
+    });
+
+    const response = await GET(
+      request('users?q=Nima&limit=10'),
+      context(['users'])
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ success: true, count: 0 });
+    expect(backendRequestMock).toHaveBeenCalledWith('/users?q=Nima&limit=10', {
+      method: 'GET',
+      token: session.token,
+      body: undefined,
+      userAgent: null,
+    });
+  });
+
   it('rejects a cross-site mutation before the session check', async () => {
     const response = await POST(request('reports/r1/read', 'POST'), context(['reports', 'r1', 'read']));
 

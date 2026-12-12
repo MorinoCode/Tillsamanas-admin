@@ -58,6 +58,19 @@ const hostReview = {
   },
 };
 
+const member = {
+  id: 'u2',
+  name: 'Nima Target',
+  email: 'nima@example.test',
+  city: 'Stockholm',
+  isVerified: true,
+  isDemo: false,
+  deletedAt: null,
+  suspendedAt: null,
+  suspendedUntil: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
 const auditAction = {
   id: 'act-1',
   moderatorId: 'mod-1',
@@ -241,6 +254,30 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, {
       success: true,
       data: [{ id: 's1', ip: '127.0.0.1', userAgent: 'Playwright', createdAt: new Date().toISOString(), lastSeenAt: new Date().toISOString(), idleExpiresAt: new Date().toISOString(), absoluteExpiresAt: new Date().toISOString(), reauthenticatedAt: null, revokedAt: null, revokedReason: null, current: true }],
+    });
+  }
+  if (path === '/users' && method === 'GET') {
+    const query = (url.searchParams.get('q') || '').trim().toLowerCase();
+    if (query.length < 2) {
+      return json(res, 400, { success: false, code: 'VALIDATION_ERROR', message: 'Search needs at least 2 characters.' });
+    }
+    const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 10, 1), 25);
+    const matches = [member].filter(
+      (row) =>
+        row.id.toLowerCase() === query ||
+        row.name.toLowerCase().includes(query) ||
+        row.email?.toLowerCase().includes(query)
+    );
+    return json(res, 200, {
+      success: true,
+      count: matches.length,
+      hasMore: false,
+      nextCursor: null,
+      data: matches.slice(0, limit).map((row) => ({
+        ...row,
+        suspendedAt: memberSuspended ? '2026-12-12T10:00:00.000Z' : null,
+        suspendedUntil: memberSuspended ? '2026-12-19T10:00:00.000Z' : null,
+      })),
     });
   }
   if (path === '/actions' && method === 'GET') return json(res, 200, { success: true, data: [auditAction] });

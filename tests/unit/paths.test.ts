@@ -21,6 +21,7 @@ describe('normalizeModerationPath', () => {
       ['host-reviews'],
       ['host-reviews', 'h1', 'approve'],
       ['host-reviews', 'h1', 'reject'],
+      ['users'],
       ['users', 'u1', 'suspend'],
       ['users', 'u1', 'unsuspend'],
       ['messages', 'm1', 'hide'],
