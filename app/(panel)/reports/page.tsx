@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { AdminApiError, backendRequest } from '@/lib/backend';
 import { formatDate, personName, shortId } from '@/lib/format';
-import { requireSession } from '@/lib/server-auth';
+import { requireModerator } from '@/lib/server-auth';
 import type { ReportList, ReportQueue, ReportStatus } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState, ErrorState } from '@/components/ui/StateBlock';
@@ -35,7 +35,7 @@ export default async function ReportsPage({
 }: {
   searchParams: Promise<{ queue?: string; status?: string; cursor?: string }>;
 }) {
-  const session = await requireSession();
+  const { session } = await requireModerator();
   const params = await searchParams;
   const queue = queues.some((item) => item.value === params.queue)
     ? (params.queue as ReportQueue)

@@ -9,11 +9,12 @@ export const metadata = { title: 'Sign in' };
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ expired?: string }>;
+  searchParams: Promise<{ expired?: string; denied?: string }>;
 }) {
   const params = await searchParams;
   const session = await readSession();
-  if (session && params.expired !== '1') redirect('/overview');
+  const forceSignIn = params.expired === '1' || params.denied === '1';
+  if (session && !forceSignIn) redirect('/overview');
 
   return (
     <main className="min-h-screen lg:grid lg:grid-cols-[1.05fr_0.95fr]">
@@ -55,7 +56,7 @@ export default async function LoginPage({
             </div>
           </div>
           <div className="admin-card p-6 sm:p-8">
-            <LoginForm expired={params.expired === '1'} />
+            <LoginForm expired={params.expired === '1'} denied={params.denied === '1'} />
           </div>
         </div>
       </section>

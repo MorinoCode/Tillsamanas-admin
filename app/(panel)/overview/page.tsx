@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { AlertTriangle, ArrowUpRight, Clock3, Gavel, ShieldCheck } from 'lucide-react';
 import { AdminApiError, backendRequest } from '@/lib/backend';
 import { formatDate, formatRelative } from '@/lib/format';
-import { requireSession } from '@/lib/server-auth';
+import { requireModerator } from '@/lib/server-auth';
 import type { Stats } from '@/lib/types';
 import { Card } from '@/components/ui/Card';
 import { ErrorState } from '@/components/ui/StateBlock';
@@ -43,7 +43,7 @@ function Stat({
 }
 
 export default async function OverviewPage() {
-  const session = await requireSession();
+  const { session } = await requireModerator();
   let stats: Stats;
   try {
     const result = await backendRequest('/stats', { token: session.token });

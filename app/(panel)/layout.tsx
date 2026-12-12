@@ -18,6 +18,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     if (error instanceof AdminApiError && error.status === 401) {
       redirect('/login?expired=1');
     }
+    if (error instanceof AdminApiError && error.status === 403) {
+      redirect('/login?denied=1');
+    }
     // A temporary API outage must not hide the shell. Each page renders its own
     // retryable error, and sign-out stays available.
   }

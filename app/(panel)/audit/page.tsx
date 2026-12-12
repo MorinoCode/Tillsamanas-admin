@@ -1,6 +1,6 @@
 import { AdminApiError, backendRequest } from '@/lib/backend';
 import { formatDate, shortId } from '@/lib/format';
-import { requireSession } from '@/lib/server-auth';
+import { requireModerator } from '@/lib/server-auth';
 import type { AuthEvent, ModerationAction } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState, ErrorState, SectionError } from '@/components/ui/StateBlock';
@@ -21,7 +21,7 @@ function Metadata({ value }: { value: unknown }) {
 }
 
 export default async function AuditPage() {
-  const session = await requireSession();
+  const { session } = await requireModerator();
   const [actionsResult, eventsResult] = await Promise.allSettled([
     backendRequest('/actions', { token: session.token }),
     backendRequest('/auth-events?limit=100', { token: session.token }),

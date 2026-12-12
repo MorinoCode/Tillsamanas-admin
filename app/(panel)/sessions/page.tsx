@@ -1,6 +1,6 @@
 import { AdminApiError, backendRequest } from '@/lib/backend';
 import { formatDate, shortId } from '@/lib/format';
-import { requireSession } from '@/lib/server-auth';
+import { requireModerator } from '@/lib/server-auth';
 import type { SessionRow } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState, ErrorState } from '@/components/ui/StateBlock';
@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Sessions' };
 
 export default async function SessionsPage() {
-  const session = await requireSession();
+  const { session } = await requireModerator();
   let rows: SessionRow[];
   try {
     const result = await backendRequest('/auth/sessions', { token: session.token });
