@@ -37,12 +37,6 @@ export interface ReportList {
   data: Report[];
 }
 
-export interface Evidence {
-  reportId: string;
-  evidence: unknown;
-  snapshotAt: string | null;
-}
-
 export interface Appeal {
   id: string;
   userId: string;
@@ -137,7 +131,6 @@ export interface Stats {
     escalationEmail: string | null;
     firstResponseHours: number;
     urgentHours: number;
-    consoleUrl: string;
   };
 }
 
@@ -151,16 +144,4 @@ export interface AdminSession {
   token: string;
   moderator: Moderator;
   exp: number;
-}
-
-export interface MeResponse {
-  id: string;
-  name: string;
-  email: string;
-  session: {
-    id: string;
-    reauthenticatedAt: string | null;
-    idleExpiresAt: string;
-    absoluteExpiresAt: string;
-  } | null;
 }

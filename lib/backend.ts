@@ -1,5 +1,3 @@
-import type { AdminSession } from './types';
-
 export class AdminApiError extends Error {
   public constructor(
     public readonly status: number,
@@ -17,6 +15,13 @@ function baseUrl(): string {
     ''
   );
   if (!/^https?:\/\//.test(value)) throw new Error('ADMIN_API_URL must be an http(s) URL');
+  if (
+    process.env.NODE_ENV === 'production' &&
+    value.startsWith('http://') &&
+    !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(value)
+  ) {
+    throw new Error('ADMIN_API_URL must use HTTPS in production');
+  }
   return value;
 }
 
@@ -88,8 +93,4 @@ export async function backendRequest(
     throw new AdminApiError(response.status, code, message);
   }
   return json;
-}
-
-export function sessionToken(session: AdminSession): string {
-  return session.token;
 }

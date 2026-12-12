@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  AdminApiError,
-  backendRequest,
-  sessionToken,
-} from '@/lib/backend';
+import { AdminApiError, backendRequest } from '@/lib/backend';
 
 function response(status: number, body: unknown, raw = false): Response {
   return new Response(raw ? String(body) : JSON.stringify(body), {
@@ -53,6 +49,16 @@ describe('backendRequest', () => {
     await expect(backendRequest('/me')).resolves.toEqual({ success: true });
   });
 
+  it('requires HTTPS for a remote API in production', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('ADMIN_API_URL', 'http://api.test/moderation');
+    await expect(backendRequest('/me')).rejects.toThrow('must use HTTPS');
+
+    vi.stubEnv('ADMIN_API_URL', 'http://127.0.0.1:4000/moderation');
+    fetchMock.mockResolvedValueOnce(response(200, { success: true }));
+    await expect(backendRequest('/me')).resolves.toEqual({ success: true });
+  });
+
   it('maps HTTP refusals to stable codes', async () => {
     const cases: [number, unknown, string][] = [
       [401, { message: 'no' }, 'SESSION_EXPIRED'],
@@ -89,10 +95,7 @@ describe('backendRequest', () => {
     await expect(backendRequest('/me')).resolves.toEqual({});
   });
 
-  it('exposes the token and a typed error', () => {
-    expect(sessionToken({ token: 'abc', moderator: { id: 'm', name: 'M', email: 'e' }, exp: 1 })).toBe(
-      'abc'
-    );
+  it('exposes a typed error', () => {
     const error = new AdminApiError(409, 'CONFLICT', 'Already done');
     expect(error.name).toBe('AdminApiError');
     expect(error.message).toBe('Already done');
