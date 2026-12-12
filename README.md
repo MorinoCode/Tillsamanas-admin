@@ -102,7 +102,7 @@ Additional controls:
 | `/overview` | Queue counts, SLA owners and response targets. |
 | `/reports` | Newest, unread, urgent and overdue queues with keyset paging. |
 | `/reports/[id]` | Report detail, explicit evidence view, mark read, resolve, dismiss. |
-| `/enforcement` | Direct member suspension and event/message hide/restore actions. |
+| `/enforcement` | Read-only member search by name, email or exact ID, direct suspension and event/message hide/restore. |
 | `/appeals` | Suspension appeals with accept/reject and a decision note. |
 | `/host-reviews` | Host requests with approve/reject. |
 | `/sessions` | Moderator session inventory and revocation. |
@@ -112,11 +112,13 @@ Report resolution of a `PROFILE` target also applies the suspension. Rejecting a
 host review never clears an existing `canHostOverride`. An appeal accept returns
 a conflict if the member was suspended again after the appeal was filed.
 
-The backend has no member directory or content search endpoint. The
-`/enforcement` screen therefore does not show a mock list: it accepts an ID from
-a report or the audit trail and calls the real `users/:id/(suspend|unsuspend)`,
-`messages/:id/(hide|restore)` and `events/:id/(hide|restore)` routes. Every one
-of those routes requires a fresh second factor on the backend.
+The `/enforcement` screen searches the real read-only `GET /users` moderation
+endpoint by name, email or exact member ID. A result fills the member ID and
+shows only the identity and suspension summary; the endpoint is not step-up
+gated and writes no audit row. The panel then calls the real
+`users/:id/(suspend|unsuspend)`, `messages/:id/(hide|restore)` and
+`events/:id/(hide|restore)` routes. Every one of those mutation routes requires
+a fresh second factor and is audited on the backend.
 
 ## Checks
 
