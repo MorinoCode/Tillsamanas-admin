@@ -57,6 +57,17 @@ backend allowlist alone.
 
 The browser never holds a moderator bearer token.
 
+### Role authority
+
+The backend has one internal principal, `Moderator`; it does not use the member
+role table. `GET /me` is the role authority. Every panel page calls
+`requireModerator()`, which reads the encrypted cookie and then asks the
+backend for `/me`. A missing or expired token redirects to sign-in; a `403` or
+a response without a moderator identity redirects with `denied=1`. The BFF
+forwards only allowlisted paths, and the backend applies `requireModerator` to
+every one of them. A member token cannot reach this API. No role name or
+permission list is hardcoded in the browser.
+
 1. `POST /api/session/login` forwards the email and password to the backend.
 2. The backend returns a short-lived MFA challenge.
 3. `POST /api/session/mfa` verifies the code, receives the moderator token and
@@ -91,6 +102,7 @@ Additional controls:
 | `/overview` | Queue counts, SLA owners and response targets. |
 | `/reports` | Newest, unread, urgent and overdue queues with keyset paging. |
 | `/reports/[id]` | Report detail, explicit evidence view, mark read, resolve, dismiss. |
+| `/enforcement` | Direct member suspension and event/message hide/restore actions. |
 | `/appeals` | Suspension appeals with accept/reject and a decision note. |
 | `/host-reviews` | Host requests with approve/reject. |
 | `/sessions` | Moderator session inventory and revocation. |
@@ -99,6 +111,12 @@ Additional controls:
 Report resolution of a `PROFILE` target also applies the suspension. Rejecting a
 host review never clears an existing `canHostOverride`. An appeal accept returns
 a conflict if the member was suspended again after the appeal was filed.
+
+The backend has no member directory or content search endpoint. The
+`/enforcement` screen therefore does not show a mock list: it accepts an ID from
+a report or the audit trail and calls the real `users/:id/(suspend|unsuspend)`,
+`messages/:id/(hide|restore)` and `events/:id/(hide|restore)` routes. Every one
+of those routes requires a fresh second factor on the backend.
 
 ## Checks
 
@@ -112,10 +130,13 @@ npm run test:e2e
 ```
 
 `test:coverage` enforces 100% statements, branches, functions and lines on the
-security-sensitive `lib` modules. `test:e2e` starts a local mock API and the
-Next dev server; it covers sign-in, MFA, sign-out, a resolve action with
-re-authentication and the 375 px shell. It does not need backend credentials or
-a database.
+security-sensitive `lib` modules. The unit suite also checks the live
+`requireModerator()` guard, each desk page's endpoint, the BFF's no-session,
+CSRF and role refusals, and the route allowlist. `test:e2e` starts a local mock
+API and the Next dev server; it covers sign-in, MFA, sign-out, a resolve action
+with re-authentication, direct member/content enforcement and the 375 px shell.
+It does not need backend credentials or a database; it is not a substitute for a
+staging run against the real API.
 
 ## Deployment
 
