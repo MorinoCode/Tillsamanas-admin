@@ -40,9 +40,20 @@ admin server uses a proxy, add the proxy egress IP and set the backend's
 | `ADMIN_SESSION_SECRET` | production | 32+ random characters. Encrypts the admin cookie. Never expose it to the browser or commit it. |
 
 Generate a secret with `openssl rand -base64 48`. The app refuses to seal a
-session in production when the secret is shorter than 32 characters.
+session in production when the secret is shorter than 32 characters. In
+production `ADMIN_API_URL` must use HTTPS unless it points at a loopback
+address; the server refuses to send a bearer token over plain HTTP to a remote
+host.
 
 ## Auth and security model
+
+### Admin edge access
+
+The backend allowlist controls only the server-to-server hop: the API sees the
+admin server's egress address, not the operator's browser. The admin origin
+itself must be restricted at the edge with a VPN, an SSO proxy or an ingress IP
+allowlist. Do not expose the login page to the public internet and rely on the
+backend allowlist alone.
 
 The browser never holds a moderator bearer token.
 
@@ -96,6 +107,7 @@ npm run lint
 npm run typecheck
 npm run test:coverage
 npm run build
+npx playwright install chromium   # once per machine
 npm run test:e2e
 ```
 
@@ -121,7 +133,9 @@ Put the container behind TLS. In production the session cookie is `Secure`, so
 plain HTTP cannot keep a session. The container listens on `0.0.0.0:3355` only
 inside the container network; publish it through the TLS reverse proxy, not
 directly to the internet. Add the proxy/admin egress address to the backend
-moderation allowlist as described above.
+moderation allowlist as described above, and restrict the admin origin itself
+with a VPN or ingress IP allowlist. Set `ADMIN_API_URL` to the HTTPS API URL
+(loopback HTTP is the only production exception).
 
 Health check: `GET /login` returns the sign-in shell with `200`. It does not
 call the backend and is safe for a container probe.
