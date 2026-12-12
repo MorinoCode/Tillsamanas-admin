@@ -14,6 +14,7 @@ const ALLOWED = [
   new RegExp(`^appeals/${ID}/(accept|reject)$`),
   /^host-reviews$/,
   new RegExp(`^host-reviews/${ID}/(approve|reject)$`),
+  /^users$/,
   new RegExp(`^users/${ID}/(suspend|unsuspend)$`),
   new RegExp(`^messages/${ID}/(hide|restore)$`),
   new RegExp(`^events/${ID}/(hide|restore)$`),

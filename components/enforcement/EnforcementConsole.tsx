@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { adminClientRequest } from '@/lib/client-api';
 import { SecureActionButton } from '@/components/actions/SecureActionButton';
+import { MemberSearch } from './MemberSearch';
+import type { MemberSummary } from '@/lib/types';
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 type ContentType = 'EVENT' | 'MESSAGE';
@@ -13,6 +15,7 @@ function cleanId(value: string): string {
 
 export function EnforcementConsole() {
   const [memberId, setMemberId] = useState('');
+  const [selectedMember, setSelectedMember] = useState<MemberSummary | null>(null);
   const [days, setDays] = useState(7);
   const [memberReason, setMemberReason] = useState('');
   const [contentType, setContentType] = useState<ContentType>('EVENT');
@@ -45,6 +48,26 @@ export function EnforcementConsole() {
           Suspending blocks sign-in, chat, RSVP and hosting until the period ends. Unsuspending lifts it immediately.
         </p>
 
+        <MemberSearch
+          onSelect={(member) => {
+            setMemberId(member.id);
+            setSelectedMember(member);
+            setNotice(`Selected ${member.name || member.email || member.id}. Review the member before acting.`);
+          }}
+        />
+
+        {selectedMember ? (
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-brand/20 bg-brand-soft/50 p-3 text-xs">
+            <span className="font-semibold text-ink">
+              {selectedMember.name || selectedMember.email || selectedMember.id}
+            </span>
+            {selectedMember.name ? (
+              <span className="text-muted">{selectedMember.email || 'No email'}</span>
+            ) : null}
+            <span className="break-all font-mono text-[11px] text-muted">{selectedMember.id}</span>
+          </div>
+        ) : null}
+
         <div className="mt-4 grid gap-4 lg:grid-cols-[1.3fr_0.7fr]">
           <div>
             <label htmlFor="member-id" className="admin-label">
@@ -54,15 +77,20 @@ export function EnforcementConsole() {
               id="member-id"
               className="admin-input font-mono text-sm"
               value={memberId}
-              onChange={(event) => setMemberId(event.target.value)}
+              onChange={(event) => {
+                setMemberId(event.target.value);
+                if (selectedMember && event.target.value.trim() !== selectedMember.id) {
+                  setSelectedMember(null);
+                }
+              }}
               autoComplete="off"
               spellCheck={false}
               maxLength={128}
               aria-describedby="member-id-hint"
-              placeholder="UUID from a report or the audit trail"
+              placeholder="Member UUID from a report or the audit trail"
             />
             <p id="member-id-hint" className="mt-1 text-[11px] leading-5 text-muted">
-              Letters, numbers, hyphen and underscore only. No member search endpoint exists in the backend.
+              Search above, or paste an ID from a report or the audit trail. Letters, numbers, hyphen and underscore only.
             </p>
           </div>
           <div>
