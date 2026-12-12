@@ -9,8 +9,12 @@ interface LoginData {
   expiresInSeconds?: number;
 }
 
-function loginError(status: number, code: string, message: string): string {
-  if (status === 401) return 'The email or password is not correct.';
+function loginError(status: number, code: string, message: string, step: 'password' | 'mfa'): string {
+  if (status === 401) {
+    return step === 'mfa'
+      ? 'The code was not accepted, or the five-minute challenge expired. Start again.'
+      : 'The email or password is not correct.';
+  }
   if (code === 'MFA_ENROLLMENT_REQUIRED') {
     return 'This account has no authenticator yet. Ask an operator to enroll it.';
   }
@@ -62,7 +66,7 @@ export function LoginForm({ expired }: { expired: boolean }) {
       setPassword('');
     } catch (caught) {
       const failure = caught as { status?: number; code?: string; message?: string };
-      setError(loginError(failure.status || 0, failure.code || '', failure.message || ''));
+      setError(loginError(failure.status || 0, failure.code || '', failure.message || '', 'password'));
     } finally {
       setPending(false);
     }
@@ -95,7 +99,7 @@ export function LoginForm({ expired }: { expired: boolean }) {
       window.location.assign('/overview');
     } catch (caught) {
       const failure = caught as { status?: number; code?: string; message?: string };
-      setError(loginError(failure.status || 0, failure.code || '', failure.message || ''));
+      setError(loginError(failure.status || 0, failure.code || '', failure.message || '', 'mfa'));
       setPending(false);
     }
   };
@@ -222,7 +226,7 @@ export function LoginForm({ expired }: { expired: boolean }) {
       </form>
 
       <p className="mt-6 text-xs leading-5 text-muted">
-        Access is limited to allowlisted operator networks. Every sign-in and decision is recorded in the audit log.
+        Access is limited to approved operators. Every sign-in and decision is recorded in the audit log.
       </p>
     </div>
   );

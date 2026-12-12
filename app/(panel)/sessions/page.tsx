@@ -27,7 +27,12 @@ export default async function SessionsPage() {
     );
   }
 
-  const activeOthers = rows.filter((row) => !row.current && !row.revokedAt).length;
+  const now = Date.now();
+  const isExpired = (row: SessionRow) =>
+    !row.current &&
+    !row.revokedAt &&
+    (new Date(row.idleExpiresAt).getTime() <= now || new Date(row.absoluteExpiresAt).getTime() <= now);
+  const activeOthers = rows.filter((row) => !row.current && !row.revokedAt && !isExpired(row)).length;
 
   return (
     <div>
@@ -78,11 +83,19 @@ export default async function SessionsPage() {
                     <td>
                       <div className="flex flex-wrap gap-1.5">
                         {row.current ? <Badge tone="APPROVED">This browser</Badge> : null}
-                        {row.revokedAt ? <Badge tone="REJECTED">Revoked</Badge> : <Badge tone="PENDING">Active</Badge>}
+                        {row.revokedAt ? (
+                          <Badge tone="REJECTED">Revoked</Badge>
+                        ) : isExpired(row) ? (
+                          <Badge tone="REJECTED">Expired</Badge>
+                        ) : (
+                          <Badge tone="PENDING">Active</Badge>
+                        )}
                       </div>
                     </td>
                     <td>
-                      {!row.current && !row.revokedAt ? <RevokeSessionButton sessionId={row.id} /> : null}
+                      {!row.current && !row.revokedAt && !isExpired(row) ? (
+                        <RevokeSessionButton sessionId={row.id} />
+                      ) : null}
                     </td>
                   </tr>
                 ))}

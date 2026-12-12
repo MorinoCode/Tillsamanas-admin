@@ -16,6 +16,26 @@ export function EmptyState({
   );
 }
 
+export function SectionError({
+  message,
+  retryHref,
+}: {
+  message: string;
+  retryHref?: string;
+}) {
+  return (
+    <div role="alert" className="px-6 py-10 text-center">
+      <p className="admin-kicker text-danger">Section unavailable</p>
+      <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-ink/75">{message}</p>
+      {retryHref ? (
+        <Link href={retryHref} className="admin-link mt-3 inline-block text-sm">
+          Try again
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
 export function ErrorState({
   message,
   retryHref,

@@ -3,7 +3,7 @@ import { formatDate, shortId } from '@/lib/format';
 import { requireSession } from '@/lib/server-auth';
 import type { AuthEvent, ModerationAction } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
-import { EmptyState, ErrorState } from '@/components/ui/StateBlock';
+import { EmptyState, ErrorState, SectionError } from '@/components/ui/StateBlock';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Audit' };
@@ -40,6 +40,18 @@ export default async function AuditPage() {
     );
   }
 
+  const actionsError =
+    actionsResult.status === 'rejected'
+      ? actionsResult.reason instanceof AdminApiError
+        ? actionsResult.reason.message
+        : 'The moderation action log could not be loaded.'
+      : '';
+  const eventsError =
+    eventsResult.status === 'rejected'
+      ? eventsResult.reason instanceof AdminApiError
+        ? eventsResult.reason.message
+        : 'The sign-in event log could not be loaded.'
+      : '';
   const actions = actionsResult.status === 'fulfilled' && Array.isArray(actionsResult.value.data)
     ? (actionsResult.value.data as ModerationAction[])
     : [];
@@ -61,7 +73,9 @@ export default async function AuditPage() {
           <h2 className="text-lg font-semibold">Moderation actions</h2>
           <p className="text-xs text-muted">Last 100 actions, newest first.</p>
         </div>
-        {actions.length === 0 ? (
+        {actionsError ? (
+          <SectionError message={actionsError} retryHref="/audit" />
+        ) : actions.length === 0 ? (
           <EmptyState title="No actions yet" body="A resolved report, suspension or host decision will appear here." />
         ) : (
           <div className="admin-scroll relative overflow-x-auto">
@@ -107,7 +121,9 @@ export default async function AuditPage() {
           <h2 className="text-lg font-semibold">Sign-in events</h2>
           <p className="text-xs text-muted">Passwords and codes are never recorded here.</p>
         </div>
-        {events.length === 0 ? (
+        {eventsError ? (
+          <SectionError message={eventsError} retryHref="/audit" />
+        ) : events.length === 0 ? (
           <EmptyState title="No sign-in events" body="Sign-in, MFA and session events will appear here." />
         ) : (
           <div className="admin-scroll relative overflow-x-auto">

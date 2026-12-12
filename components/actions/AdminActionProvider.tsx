@@ -86,7 +86,11 @@ export function AdminActionProvider({ children }: { children: React.ReactNode })
       setReauth(null);
       router.refresh();
     } catch (caught) {
-      setError(actionErrorMessage(caught));
+      setError(
+        caught instanceof ClientApiError && caught.status === 401 && caught.code !== 'SESSION_EXPIRED'
+          ? 'The password or authenticator code was not accepted.'
+          : actionErrorMessage(caught)
+      );
       setPending(false);
     }
   };
