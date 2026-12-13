@@ -144,23 +144,39 @@ staging run against the real API.
 
 `npm run test:real-backend` starts the real backend beside the panel, using a
 disposable PostgreSQL database. It creates a temporary moderator with a real
-TOTP enrollment and a temporary member, then proves moderator login, direct
-suspend/unsuspend, the suspended-login refusal, restored login, and rejection of
-a member token by the moderation API and by the admin cookie guard. A trap
+TOTP enrollment and a temporary member, then proves moderator login, member
+search by email at desktop and 375px, selection of the real member id,
+suspend/unsuspend of that selected member, the backend audit row for the
+suspension, the suspended-login refusal, restored login, and rejection of a
+member token by the moderation API and by the admin cookie guard. A trap
 always removes the temporary member and moderator, including their sessions,
-audit actions and queued mail, and fails the run if any rows remain.
+devices, audit actions, auth events and queued mail, and fails the run if any
+residue remains.
+
+Member search calls `GET /moderation/users`, which is provided by
+[backend PR #6](https://github.com/MorinoCode/Tillsamanas-backend/pull/6)
+(`feat/moderation-member-search`). That endpoint is not on backend `main` yet,
+so this admin PR must merge after backend #6. The real test fails with a
+message naming backend #6 when the endpoint is absent; it does not silently
+skip the search assertions. The CI job checks out the backend dependency
+branch for now and must move back to `main` after #6 merges.
 
 The script refuses a database that is not local or whose name does not contain
 `proof` or `test`. It expects the backend checkout at `../backend` (override with
 `BACKEND_DIR`) and an already-migrated database. If port 3355 is unavailable,
-set `ADMIN_PORT` to a free port. The `Real backend proof` CI job runs the same
-command against a disposable PostgreSQL service and checks out the backend
-`main` branch, so it does not depend on an unmerged backend PR.
+set `ADMIN_PORT` to a free port.
 
 ```bash
-# In the backend checkout, once per disposable database:
-npx prisma migrate deploy
+# Check out backend PR #6 in a scratch worktree:
+git -C ../backend worktree add ../backend-search origin/feat/moderation-member-search
+cd ../backend-search && npm ci && npx prisma generate && cd ../admin
+# Once per disposable database:
+cd ../backend-search
+DATABASE_URL='postgresql://proof:proof@127.0.0.1:5432/tillsamanas_proof?schema=public' \
+  npx prisma migrate deploy
+cd ../admin
 # In this repo:
+BACKEND_DIR='../backend-search' \
 DATABASE_URL='postgresql://proof:proof@127.0.0.1:5432/tillsamanas_proof?schema=public' \
   npm run test:real-backend
 ```
