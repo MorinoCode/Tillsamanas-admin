@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:real-backend": "bash tests/real/run.sh"
   },
   "dependencies": {
     "clsx": "^2.1.1",
