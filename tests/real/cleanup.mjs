@@ -127,8 +127,10 @@ async function main() {
   }
 
   console.log(
-    `PROOF_CLEANUP=passed member=0 moderator=0 actions_removed=${actions} ` +
-      `auth_events_removed=${authEvents} sessions=0 devices=0 mail=0`
+    `PROOF_CLEANUP=passed member=${leftovers.member} moderator=${leftovers.moderator} ` +
+      `actions_removed=${actions} auth_events_removed=${authEvents} ` +
+      `sessions=${leftovers.memberSessions + leftovers.moderatorSessions} ` +
+      `devices=${leftovers.memberDevices} mail=${leftovers.mail}`
   );
 }
 

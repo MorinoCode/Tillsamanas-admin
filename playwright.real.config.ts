@@ -24,6 +24,7 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   timeout: 120_000,
+  globalTeardown: './tests/real/global-teardown.ts',
   reporter: [['list']],
   use: {
     baseURL: adminBase,

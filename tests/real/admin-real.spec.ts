@@ -13,7 +13,8 @@ interface Fixtures {
 const SEARCH_DEPENDENCY =
   'Member search requires MorinoCode/Tillsamanas-backend PR #6 ' +
   '(branch feat/moderation-member-search), which adds GET /moderation/users. ' +
-  'Merge backend #6 before this admin PR.';
+  'Merge backend #6 before admin PR #1 ' +
+  '(https://github.com/MorinoCode/Tillsamanas-admin/pull/1).';
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
@@ -62,39 +63,41 @@ async function memberLogin(
   });
 }
 
-async function searchByEmail(
-  page: Page,
-  member: Fixtures['member']
-) {
-  await page.getByLabel('Find a member').fill(member.email);
-  const responsePromise = page.waitForResponse((response) => {
-    const url = new URL(response.url());
-    return url.pathname === '/api/moderation/users' && response.request().method() === 'GET';
-  });
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
-  const response = await responsePromise;
-  const unavailable = response.status() === 404 || response.status() === 405;
-  // A missing Express route returns HTML, so the BFF maps it to 502
-  // INVALID_ADMIN_RESPONSE instead of a JSON 404. Treat that exact shape as a
-  // missing endpoint too, and name the backend dependency in the failure.
+type SearchHttpResponse = { status(): number; json(): Promise<unknown> };
+
+async function assertSearchEndpointAvailable(response: SearchHttpResponse) {
+  const status = response.status();
   let errorCode = '';
-  if (response.status() === 502) {
+  if (status === 502) {
     try {
       errorCode = ((await response.json()) as { code?: string }).code ?? '';
     } catch {
       errorCode = '';
     }
   }
-  if (unavailable || (response.status() === 502 && errorCode === 'INVALID_ADMIN_RESPONSE')) {
+  // A missing Express route returns HTML, so the BFF maps it to 502
+  // INVALID_ADMIN_RESPONSE instead of a JSON 404. Treat that exact shape as a
+  // missing endpoint too, and name the backend dependency in the failure.
+  if (status === 404 || status === 405 || (status === 502 && errorCode === 'INVALID_ADMIN_RESPONSE')) {
     throw new Error(
-      `Member search is unavailable (HTTP ${response.status()} ${errorCode || 'no JSON body'}). ` +
+      `Member search is unavailable (HTTP ${status} ${errorCode || 'no JSON body'}). ` +
         SEARCH_DEPENDENCY
     );
   }
-  expect(response.status(), 'the real member search returns 200').toBe(200);
+  expect(status, 'the real member search returns 200').toBe(200);
+}
+
+async function searchByEmail(page: Page, member: Fixtures['member']) {
+  await page.getByLabel('Find a member').fill(member.email);
+  const responsePromise = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/moderation/users' && response.request().method() === 'GET';
+  });
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await assertSearchEndpointAvailable(await responsePromise);
 
   const results = page.getByRole('region', { name: 'Member search results' });
-  await expect(results.getByText('1 member found.').first()).toBeVisible();
+  await expect(results.getByText('1 member found.')).toBeVisible();
   await expect(results.getByText(member.name, { exact: true })).toHaveCount(1);
   await expect(results).toContainText(member.email);
   await expect(results).toContainText(member.id);
@@ -158,6 +161,10 @@ test('real backend: member search, selected suspend/unsuspend and member-token r
   await desktopResults.getByRole('button', { name: /Use .* as the member/ }).click();
   await expect(page.getByLabel('Member ID')).toHaveValue(member.id);
   await expect(page.getByText(/^Selected /)).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    'desktop page with the selected member has no horizontal overflow'
+  ).toBeLessThanOrEqual(1);
   console.log('real_member_search_desktop=passed');
 
   // 4. The same search at 375px returns the same row without page overflow.
@@ -169,6 +176,10 @@ test('real backend: member search, selected suspend/unsuspend and member-token r
   ).toBeLessThanOrEqual(1);
   await mobileResults.getByRole('button', { name: /Use .* as the member/ }).click();
   await expect(page.getByLabel('Member ID')).toHaveValue(member.id);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    '375px page with the selected member has no horizontal overflow'
+  ).toBeLessThanOrEqual(1);
   console.log('real_member_search_375=passed');
 
   // 5. Suspend the member selected by search, with the real step-up dialog.
@@ -191,6 +202,10 @@ test('real backend: member search, selected suspend/unsuspend and member-token r
     .fill(totpCode(moderator.totpSecret));
   await reauth.getByRole('button', { name: 'Confirm' }).click();
   await expect(page.getByText('Member suspended.')).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    'desktop page after suspension has no horizontal overflow'
+  ).toBeLessThanOrEqual(1);
   console.log('real_suspend=passed');
 
   // The backend audit row must name the member selected from search.
@@ -199,10 +214,11 @@ test('real backend: member search, selected suspend/unsuspend and member-token r
   const auditRows = ((await audit.json()) as {
     data?: Array<{ action: string; targetType: string; targetId: string; reason: string | null }>;
   }).data;
-  const recorded = auditRows?.find(
+  const recorded = (auditRows || []).filter(
     (row) => row.action === 'USER_SUSPENDED' && row.targetId === member.id
   );
-  expect(recorded, 'the backend recorded USER_SUSPENDED for the searched member').toMatchObject({
+  expect(recorded, 'one USER_SUSPENDED row for the searched member').toHaveLength(1);
+  expect(recorded[0]).toMatchObject({
     action: 'USER_SUSPENDED',
     targetType: 'USER',
     targetId: member.id,
