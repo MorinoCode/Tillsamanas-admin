@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -61,6 +62,15 @@ async function memberLogin(
   return request.post(`${api}/auth/login`, {
     data: { email: member.email, password: member.password },
   });
+}
+
+function assertNoResidue() {
+  const result = spawnSync(process.execPath, ['tests/real/cleanup.mjs'], {
+    stdio: 'inherit',
+    env: process.env,
+  });
+  expect(result.status, 'cleanup exits 0 with no proof rows').toBe(0);
+  console.log('real_cleanup=passed');
 }
 
 type SearchHttpResponse = { status(): number; json(): Promise<unknown> };
@@ -285,4 +295,8 @@ test('real backend: member search, selected suspend/unsuspend and member-token r
     await context.close();
   }
   console.log('real_member_admin_cookie_refused=passed');
+
+  // The test itself must fail if cleanup leaves residue. The global teardown
+  // and the shell trap repeat this after crashes that skip the test body.
+  assertNoResidue();
 });
