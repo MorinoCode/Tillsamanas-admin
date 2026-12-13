@@ -55,10 +55,12 @@ jobs:
         with:
           path: admin
 
+      # Member search depends on backend PR #6 (feat/moderation-member-search).
+      # Switch this ref back to main after #6 merges and this admin PR follows it.
       - uses: actions/checkout@v4
         with:
           repository: MorinoCode/Tillsamanas-backend
-          ref: main
+          ref: feat/moderation-member-search
           path: backend
 
       - uses: actions/setup-node@v4
