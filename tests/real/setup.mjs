@@ -17,6 +17,7 @@ const moderatorEmail = `proof-moderator-${proofId}@example.test`;
 const memberEmail = `proof-member-${proofId}@example.test`;
 const moderatorPassword = 'Proof-moderator-password-2026';
 const memberPassword = 'Proof-member-password-2026';
+const memberName = `Proof Member ${proofId}`;
 
 const requireFromBackend = createRequire(path.join(backendDir, 'package.json'));
 const tsxCli = requireFromBackend.resolve('tsx/cli');
@@ -63,7 +64,7 @@ async function createMember() {
     body: JSON.stringify({
       email: memberEmail,
       password: memberPassword,
-      name: `Proof Member ${proofId}`,
+      name: memberName,
       age: 30,
       acceptGuidelines: true,
       lang: 'en',
@@ -92,7 +93,7 @@ async function main() {
     JSON.stringify({
       api,
       moderator: { email: moderatorEmail, password: moderatorPassword, totpSecret },
-      member: { id: memberId, email: memberEmail, password: memberPassword },
+      member: { id: memberId, email: memberEmail, password: memberPassword, name: memberName },
     }),
     { mode: 0o600 }
   );

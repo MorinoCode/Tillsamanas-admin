@@ -1,14 +1,19 @@
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { createSession, sealSession, unsealSession } from '../../lib/session';
 
 interface Fixtures {
   api: string;
   moderator: { email: string; password: string; totpSecret: string };
-  member: { id: string; email: string; password: string };
+  member: { id: string; email: string; password: string; name: string };
 }
+
+const SEARCH_DEPENDENCY =
+  'Member search requires MorinoCode/Tillsamanas-backend PR #6 ' +
+  '(branch feat/moderation-member-search), which adds GET /moderation/users. ' +
+  'Merge backend #6 before this admin PR.';
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
@@ -57,7 +62,47 @@ async function memberLogin(
   });
 }
 
-test('real backend: moderator login, suspend/unsuspend and member-token rejection', async ({
+async function searchByEmail(
+  page: Page,
+  member: Fixtures['member']
+) {
+  await page.getByLabel('Find a member').fill(member.email);
+  const responsePromise = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/moderation/users' && response.request().method() === 'GET';
+  });
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  const response = await responsePromise;
+  const unavailable = response.status() === 404 || response.status() === 405;
+  // A missing Express route returns HTML, so the BFF maps it to 502
+  // INVALID_ADMIN_RESPONSE instead of a JSON 404. Treat that exact shape as a
+  // missing endpoint too, and name the backend dependency in the failure.
+  let errorCode = '';
+  if (response.status() === 502) {
+    try {
+      errorCode = ((await response.json()) as { code?: string }).code ?? '';
+    } catch {
+      errorCode = '';
+    }
+  }
+  if (unavailable || (response.status() === 502 && errorCode === 'INVALID_ADMIN_RESPONSE')) {
+    throw new Error(
+      `Member search is unavailable (HTTP ${response.status()} ${errorCode || 'no JSON body'}). ` +
+        SEARCH_DEPENDENCY
+    );
+  }
+  expect(response.status(), 'the real member search returns 200').toBe(200);
+
+  const results = page.getByRole('region', { name: 'Member search results' });
+  await expect(results.getByText('1 member found.').first()).toBeVisible();
+  await expect(results.getByText(member.name, { exact: true })).toHaveCount(1);
+  await expect(results).toContainText(member.email);
+  await expect(results).toContainText(member.id);
+  await expect(results.getByRole('button', { name: /Use .* as the member/ })).toHaveCount(1);
+  return results;
+}
+
+test('real backend: member search, selected suspend/unsuspend and member-token rejection', async ({
   page,
   browser,
   request,
@@ -96,14 +141,44 @@ test('real backend: moderator login, suspend/unsuspend and member-token rejectio
   expect(refusedBody.data).toBeUndefined();
   console.log('real_member_token_refused=passed');
 
-  // 3. A real moderator suspends the member through the panel, including the
-  //    existing password + TOTP step-up dialog.
+  // 3. The real Enforcement desk searches PostgreSQL by email and fills the
+  //    member id from the selected row. It never types the raw id.
   await page.getByRole('link', { name: 'Enforcement' }).first().click();
   await expect(page.getByRole('heading', { name: 'Members and content' })).toBeVisible();
-  await page.getByLabel('Member ID').fill(member.id);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const desktopResults = await searchByEmail(page, member);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    'desktop enforcement page has no horizontal overflow'
+  ).toBeLessThanOrEqual(1);
+  await expect(page.getByRole('searchbox', { name: 'Find a member' })).toBeVisible();
+  await expect(page.getByLabel('Member ID')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Suspend member', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Unsuspend member', exact: true })).toBeVisible();
+  await desktopResults.getByRole('button', { name: /Use .* as the member/ }).click();
+  await expect(page.getByLabel('Member ID')).toHaveValue(member.id);
+  await expect(page.getByText(/^Selected /)).toBeVisible();
+  console.log('real_member_search_desktop=passed');
+
+  // 4. The same search at 375px returns the same row without page overflow.
+  await page.setViewportSize({ width: 375, height: 812 });
+  const mobileResults = await searchByEmail(page, member);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    '375px enforcement page has no horizontal overflow'
+  ).toBeLessThanOrEqual(1);
+  await mobileResults.getByRole('button', { name: /Use .* as the member/ }).click();
+  await expect(page.getByLabel('Member ID')).toHaveValue(member.id);
+  console.log('real_member_search_375=passed');
+
+  // 5. Suspend the member selected by search, with the real step-up dialog.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.getByLabel('Member ID')).toHaveValue(member.id);
   await page.getByLabel('Suspension days').fill('3');
   await page.getByLabel('Reason', { exact: true }).fill('CI real-backend proof');
-  await page.getByRole('button', { name: 'Suspend member', exact: true }).click();
+  const suspendButton = page.getByRole('button', { name: 'Suspend member', exact: true });
+  await expect(suspendButton).toBeEnabled();
+  await suspendButton.click();
   const suspendDialog = page.getByRole('dialog', { name: 'Suspend this member?' });
   await expect(suspendDialog).toContainText(member.id);
   await suspendDialog.getByRole('button', { name: 'Suspend member', exact: true }).click();
@@ -118,7 +193,24 @@ test('real backend: moderator login, suspend/unsuspend and member-token rejectio
   await expect(page.getByText('Member suspended.')).toBeVisible();
   console.log('real_suspend=passed');
 
-  // 4. The suspended member's real login is refused.
+  // The backend audit row must name the member selected from search.
+  const audit = await page.request.get('/api/moderation/actions');
+  expect(audit.status(), 'moderation actions are readable').toBe(200);
+  const auditRows = ((await audit.json()) as {
+    data?: Array<{ action: string; targetType: string; targetId: string; reason: string | null }>;
+  }).data;
+  const recorded = auditRows?.find(
+    (row) => row.action === 'USER_SUSPENDED' && row.targetId === member.id
+  );
+  expect(recorded, 'the backend recorded USER_SUSPENDED for the searched member').toMatchObject({
+    action: 'USER_SUSPENDED',
+    targetType: 'USER',
+    targetId: member.id,
+    reason: 'CI real-backend proof',
+  });
+  console.log('real_search_suspend_audit=passed');
+
+  // 6. The suspended member's real login is refused.
   const suspendedLogin = await memberLogin(request, api, member);
   expect(suspendedLogin.status()).toBe(403);
   expect(((await suspendedLogin.json()) as { code?: string }).code).toBe(
@@ -126,7 +218,7 @@ test('real backend: moderator login, suspend/unsuspend and member-token rejectio
   );
   console.log('real_suspended_login_refused=passed');
 
-  // 5. The same real moderator lifts the suspension; the member can sign in.
+  // 7. The same real moderator lifts the suspension; the member can sign in.
   await page.getByRole('button', { name: 'Unsuspend member', exact: true }).click();
   const unsuspendDialog = page.getByRole('dialog', { name: 'Lift this suspension?' });
   await unsuspendDialog.getByRole('button', { name: 'Unsuspend member', exact: true }).click();
@@ -142,7 +234,7 @@ test('real backend: moderator login, suspend/unsuspend and member-token rejectio
   }
   console.log('real_restored_login=passed');
 
-  // 6. A member token sealed into the admin cookie is refused by the live role
+  // 8. A member token sealed into the admin cookie is refused by the live role
   //    check: the panel redirects to sign-in and renders no desk data.
   const adminOrigin = new URL(page.url()).origin;
   const sealed = sealSession(
