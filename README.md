@@ -140,6 +140,31 @@ with re-authentication, direct member/content enforcement and the 375 px shell.
 It does not need backend credentials or a database; it is not a substitute for a
 staging run against the real API.
 
+### Real backend proof
+
+`npm run test:real-backend` starts the real backend beside the panel, using a
+disposable PostgreSQL database. It creates a temporary moderator with a real
+TOTP enrollment and a temporary member, then proves moderator login, direct
+suspend/unsuspend, the suspended-login refusal, restored login, and rejection of
+a member token by the moderation API and by the admin cookie guard. A trap
+always removes the temporary member and moderator, including their sessions,
+audit actions and queued mail, and fails the run if any rows remain.
+
+The script refuses a database that is not local or whose name does not contain
+`proof` or `test`. It expects the backend checkout at `../backend` (override with
+`BACKEND_DIR`) and an already-migrated database. If port 3355 is unavailable,
+set `ADMIN_PORT` to a free port. The `Real backend proof` CI job runs the same
+command against a disposable PostgreSQL service and checks out the backend
+`main` branch, so it does not depend on an unmerged backend PR.
+
+```bash
+# In the backend checkout, once per disposable database:
+npx prisma migrate deploy
+# In this repo:
+DATABASE_URL='postgresql://proof:proof@127.0.0.1:5432/tillsamanas_proof?schema=public' \
+  npm run test:real-backend
+```
+
 ## Deployment
 
 Build the standalone image:
