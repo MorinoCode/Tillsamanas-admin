@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const adminPort = Number(process.env.ADMIN_PORT || 3355);
+const adminBase = `http://localhost:${adminPort}`;
+
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,
@@ -7,7 +10,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:3355',
+    baseURL: adminBase,
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
@@ -19,8 +22,8 @@ export default defineConfig({
       timeout: 20_000,
     },
     {
-      command: 'npm run dev',
-      url: 'http://localhost:3355/login',
+      command: `npx next dev -p ${adminPort}`,
+      url: `${adminBase}/login`,
       reuseExistingServer: false,
       timeout: 120_000,
       env: {

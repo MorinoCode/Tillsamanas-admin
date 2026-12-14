@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { AdminApiError, backendRequest } from '@/lib/backend';
 import { formatDate, personName, shortId } from '@/lib/format';
-import { requireSession } from '@/lib/server-auth';
+import { requireModerator } from '@/lib/server-auth';
 import type { Appeal } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
 import { ErrorState } from '@/components/ui/StateBlock';
@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Appeal detail' };
 
 export default async function AppealDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await requireSession();
+  const { session } = await requireModerator();
   const { id } = await params;
   let appeal: Appeal;
   try {

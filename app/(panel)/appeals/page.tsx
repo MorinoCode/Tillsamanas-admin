@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { AdminApiError, backendRequest } from '@/lib/backend';
 import { formatDate, personName, shortId } from '@/lib/format';
-import { requireSession } from '@/lib/server-auth';
+import { requireModerator } from '@/lib/server-auth';
 import type { AppealList, AppealStatus } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState, ErrorState } from '@/components/ui/StateBlock';
@@ -28,7 +28,7 @@ export default async function AppealsPage({
 }: {
   searchParams: Promise<{ status?: string; cursor?: string }>;
 }) {
-  const session = await requireSession();
+  const { session } = await requireModerator();
   const params = await searchParams;
   const status = statuses.some((item) => item.value === params.status)
     ? (params.status as AppealStatus | 'ALL')

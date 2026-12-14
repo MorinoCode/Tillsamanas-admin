@@ -24,13 +24,19 @@ function loginError(status: number, code: string, message: string, step: 'passwo
   return message || 'Sign-in failed.';
 }
 
-export function LoginForm({ expired }: { expired: boolean }) {
+export function LoginForm({ expired, denied = false }: { expired: boolean; denied?: boolean }) {
   const [step, setStep] = useState<'password' | 'mfa'>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [challengeToken, setChallengeToken] = useState('');
   const [code, setCode] = useState('');
-  const [error, setError] = useState(expired ? 'Your session expired. Sign in again.' : '');
+  const [error, setError] = useState(
+    denied
+      ? 'This account does not have access to the admin desk. Ask an operator to check the moderator role.'
+      : expired
+        ? 'Your session expired. Sign in again.'
+        : ''
+  );
   const [pending, setPending] = useState(false);
 
   const submitPassword = async (event: React.FormEvent) => {

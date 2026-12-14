@@ -134,6 +134,26 @@ export interface Stats {
   };
 }
 
+export interface MemberSummary {
+  id: string;
+  name: string | null;
+  email: string | null;
+  city: string | null;
+  isVerified: boolean;
+  isDemo: boolean;
+  deletedAt: string | null;
+  suspendedAt: string | null;
+  suspendedUntil: string | null;
+  createdAt: string;
+}
+
+export interface MemberSearchPage {
+  count: number;
+  hasMore: boolean;
+  nextCursor: string | null;
+  data: MemberSummary[];
+}
+
 export interface Moderator {
   id: string;
   name: string;

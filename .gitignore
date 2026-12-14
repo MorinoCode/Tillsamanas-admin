@@ -4,6 +4,7 @@ out/
 coverage/
 test-results/
 playwright-report/
+tests/real/.fixtures.json
 blob-report/
 .env
 .env.local

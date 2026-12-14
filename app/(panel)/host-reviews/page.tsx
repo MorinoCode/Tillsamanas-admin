@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { AdminApiError, backendRequest } from '@/lib/backend';
 import { formatDate, personName } from '@/lib/format';
-import { requireSession } from '@/lib/server-auth';
+import { requireModerator } from '@/lib/server-auth';
 import type { HostReview } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState, ErrorState } from '@/components/ui/StateBlock';
@@ -15,7 +15,7 @@ export default async function HostReviewsPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
-  const session = await requireSession();
+  const { session } = await requireModerator();
   const params = await searchParams;
   const status = params.status === 'ALL' ? 'ALL' : 'PENDING';
   let reviews: HostReview[];

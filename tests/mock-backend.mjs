@@ -24,9 +24,83 @@ const report = {
   targetUser: { id: 'u2', name: 'Nima Target', email: 'nima@example.test', deletedAt: null },
 };
 
+const appeal = {
+  id: 'a1',
+  userId: 'u2',
+  suspensionReason: 'Repeated harassment',
+  suspendedUntil: '2026-12-19T09:00:00.000Z',
+  message: 'Please review this suspension.',
+  status: 'PENDING',
+  createdAt: '2026-12-12T09:00:00.000Z',
+  decidedAt: null,
+  decidedBy: null,
+  decisionNote: null,
+  user: { id: 'u2', name: 'Nima Target', email: 'nima@example.test', deletedAt: null },
+};
+
+const hostReview = {
+  id: 'h1',
+  userId: 'u2',
+  note: 'Please verify my hosting request.',
+  status: 'PENDING',
+  reviewedAt: null,
+  reviewedBy: null,
+  createdAt: '2026-12-12T09:00:00.000Z',
+  user: {
+    id: 'u2',
+    name: 'Nima Target',
+    email: 'nima@example.test',
+    city: 'Stockholm',
+    isVerified: false,
+    canHostOverride: false,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    deletedAt: null,
+  },
+};
+
+const member = {
+  id: 'u2',
+  name: 'Nima Target',
+  email: 'nima@example.test',
+  city: 'Stockholm',
+  isVerified: true,
+  isDemo: false,
+  deletedAt: null,
+  suspendedAt: null,
+  suspendedUntil: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+const auditAction = {
+  id: 'act-1',
+  moderatorId: 'mod-1',
+  action: 'USER_SUSPENDED',
+  targetType: 'USER',
+  targetId: 'u2',
+  reason: 'Repeated harassment',
+  metadata: null,
+  createdAt: '2026-12-12T10:00:00.000Z',
+  moderator: { name: moderator.name, email: moderator.email },
+};
+
+const authEvent = {
+  id: 'evt-1',
+  moderatorId: 'mod-1',
+  email: moderator.email,
+  event: 'LOGIN_SUCCEEDED',
+  sessionId: 's1',
+  ip: '127.0.0.1',
+  userAgent: 'Playwright',
+  reason: null,
+  metadata: null,
+  createdAt: '2026-12-12T10:00:00.000Z',
+};
+
 let reauthenticated = false;
 let read = false;
 let resolved = false;
+let memberSuspended = false;
+let hiddenContent = null;
 
 function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -59,7 +133,9 @@ const server = http.createServer(async (req, res) => {
   const method = req.method || 'GET';
 
   if (path === '/health') return json(res, 200, { ok: true });
-  if (path === '/__state') return json(res, 200, { reauthenticated, read, resolved });
+  if (path === '/__state') {
+    return json(res, 200, { reauthenticated, read, resolved, memberSuspended, hiddenContent });
+  }
 
   if (path === '/auth/login' && method === 'POST') {
     const input = await body(req);
@@ -69,6 +145,8 @@ const server = http.createServer(async (req, res) => {
     reauthenticated = false;
     read = false;
     resolved = false;
+    memberSuspended = false;
+    hiddenContent = null;
     return json(res, 200, {
       success: true,
       data: { mfaRequired: true, challengeToken: 'challenge-token-value-123456', expiresInSeconds: 300 },
@@ -169,17 +247,69 @@ const server = http.createServer(async (req, res) => {
     resolved = true;
     return json(res, 200, { success: true, message: 'Report dismissed' });
   }
-  if (path === '/appeals' && method === 'GET') return json(res, 200, { success: true, count: 0, hasMore: false, nextCursor: null, data: [] });
-  if (path === '/host-reviews' && method === 'GET') return json(res, 200, { success: true, count: 0, data: [] });
+  if (path === '/appeals' && method === 'GET') return json(res, 200, { success: true, count: 1, hasMore: false, nextCursor: null, data: [appeal] });
+  if (path === '/appeals/a1' && method === 'GET') return json(res, 200, { success: true, data: appeal });
+  if (path === '/host-reviews' && method === 'GET') return json(res, 200, { success: true, count: 1, data: [hostReview] });
   if (path === '/auth/sessions' && method === 'GET') {
     return json(res, 200, {
       success: true,
       data: [{ id: 's1', ip: '127.0.0.1', userAgent: 'Playwright', createdAt: new Date().toISOString(), lastSeenAt: new Date().toISOString(), idleExpiresAt: new Date().toISOString(), absoluteExpiresAt: new Date().toISOString(), reauthenticatedAt: null, revokedAt: null, revokedReason: null, current: true }],
     });
   }
-  if (path === '/actions' && method === 'GET') return json(res, 200, { success: true, data: [] });
-  if (path === '/auth-events' && method === 'GET') return json(res, 200, { success: true, count: 0, data: [] });
+  if (path === '/users' && method === 'GET') {
+    const query = (url.searchParams.get('q') || '').trim().toLowerCase();
+    if (query.length < 2) {
+      return json(res, 400, { success: false, code: 'VALIDATION_ERROR', message: 'Search needs at least 2 characters.' });
+    }
+    const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 10, 1), 25);
+    const matches = [member].filter(
+      (row) =>
+        row.id.toLowerCase() === query ||
+        row.name.toLowerCase().includes(query) ||
+        row.email?.toLowerCase().includes(query)
+    );
+    return json(res, 200, {
+      success: true,
+      count: matches.length,
+      hasMore: false,
+      nextCursor: null,
+      data: matches.slice(0, limit).map((row) => ({
+        ...row,
+        suspendedAt: memberSuspended ? '2026-12-12T10:00:00.000Z' : null,
+        suspendedUntil: memberSuspended ? '2026-12-19T10:00:00.000Z' : null,
+      })),
+    });
+  }
+  if (path === '/actions' && method === 'GET') return json(res, 200, { success: true, data: [auditAction] });
+  if (path === '/auth-events' && method === 'GET') return json(res, 200, { success: true, count: 1, data: [authEvent] });
   if (path === '/auth/sessions/revoke-others' && method === 'POST') return json(res, 200, { success: true, data: { revoked: 0 } });
+
+  const memberAction = path.match(/^\/users\/([^/]+)\/(suspend|unsuspend)$/);
+  if (memberAction && method === 'POST') {
+    if (!reauthenticated) {
+      return json(res, 403, { success: false, code: 'REAUTH_REQUIRED', message: 'Confirm your password and authenticator code.' });
+    }
+    if (memberAction[1] !== 'u2') return json(res, 404, { success: false, message: 'User not found' });
+    const input = await body(req);
+    if (memberAction[2] === 'suspend' && (!input.reason || input.reason.length < 3)) {
+      return json(res, 400, { success: false, code: 'VALIDATION_ERROR', message: 'A reason is required.' });
+    }
+    memberSuspended = memberAction[2] === 'suspend';
+    return json(res, 200, { success: true, data: { id: 'u2', suspended: memberSuspended } });
+  }
+
+  const contentAction = path.match(/^\/(events|messages)\/([^/]+)\/(hide|restore)$/);
+  if (contentAction && method === 'POST') {
+    if (!reauthenticated) {
+      return json(res, 403, { success: false, code: 'REAUTH_REQUIRED', message: 'Confirm your password and authenticator code.' });
+    }
+    const expectedId = contentAction[1] === 'events' ? 'e1' : 'm1';
+    if (contentAction[2] !== expectedId) return json(res, 404, { success: false, message: 'Content not found' });
+    const kind = contentAction[1] === 'events' ? 'EVENT' : 'MESSAGE';
+    hiddenContent = contentAction[3] === 'hide' ? kind : null;
+    return json(res, 200, { success: true });
+  }
+
   return json(res, 404, { success: false, message: 'Not found in test backend' });
 });
 

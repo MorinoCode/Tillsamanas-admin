@@ -57,6 +57,17 @@ backend allowlist alone.
 
 The browser never holds a moderator bearer token.
 
+### Role authority
+
+The backend has one internal principal, `Moderator`; it does not use the member
+role table. `GET /me` is the role authority. Every panel page calls
+`requireModerator()`, which reads the encrypted cookie and then asks the
+backend for `/me`. A missing or expired token redirects to sign-in; a `403` or
+a response without a moderator identity redirects with `denied=1`. The BFF
+forwards only allowlisted paths, and the backend applies `requireModerator` to
+every one of them. A member token cannot reach this API. No role name or
+permission list is hardcoded in the browser.
+
 1. `POST /api/session/login` forwards the email and password to the backend.
 2. The backend returns a short-lived MFA challenge.
 3. `POST /api/session/mfa` verifies the code, receives the moderator token and
@@ -91,6 +102,7 @@ Additional controls:
 | `/overview` | Queue counts, SLA owners and response targets. |
 | `/reports` | Newest, unread, urgent and overdue queues with keyset paging. |
 | `/reports/[id]` | Report detail, explicit evidence view, mark read, resolve, dismiss. |
+| `/enforcement` | Read-only member search by name, email or exact ID, direct suspension and event/message hide/restore. |
 | `/appeals` | Suspension appeals with accept/reject and a decision note. |
 | `/host-reviews` | Host requests with approve/reject. |
 | `/sessions` | Moderator session inventory and revocation. |
@@ -99,6 +111,14 @@ Additional controls:
 Report resolution of a `PROFILE` target also applies the suspension. Rejecting a
 host review never clears an existing `canHostOverride`. An appeal accept returns
 a conflict if the member was suspended again after the appeal was filed.
+
+The `/enforcement` screen searches the real read-only `GET /users` moderation
+endpoint by name, email or exact member ID. A result fills the member ID and
+shows only the identity and suspension summary; the endpoint is not step-up
+gated and writes no audit row. The panel then calls the real
+`users/:id/(suspend|unsuspend)`, `messages/:id/(hide|restore)` and
+`events/:id/(hide|restore)` routes. Every one of those mutation routes requires
+a fresh second factor and is audited on the backend.
 
 ## Checks
 
@@ -112,10 +132,55 @@ npm run test:e2e
 ```
 
 `test:coverage` enforces 100% statements, branches, functions and lines on the
-security-sensitive `lib` modules. `test:e2e` starts a local mock API and the
-Next dev server; it covers sign-in, MFA, sign-out, a resolve action with
-re-authentication and the 375 px shell. It does not need backend credentials or
-a database.
+security-sensitive `lib` modules. The unit suite also checks the live
+`requireModerator()` guard, each desk page's endpoint, the BFF's no-session,
+CSRF and role refusals, and the route allowlist. `test:e2e` starts a local mock
+API and the Next dev server; it covers sign-in, MFA, sign-out, a resolve action
+with re-authentication, direct member/content enforcement and the 375 px shell.
+It does not need backend credentials or a database; it is not a substitute for a
+staging run against the real API.
+
+### Real backend proof
+
+`npm run test:real-backend` starts the real backend beside the panel, using a
+disposable PostgreSQL database. It creates a temporary moderator with a real
+TOTP enrollment and a temporary member, then proves moderator login, member
+search by email at desktop and 375px, selection of the real member id,
+suspend/unsuspend of that selected member, the backend audit row for the
+suspension, the suspended-login refusal, restored login, and rejection of a
+member token by the moderation API and by the admin cookie guard. A Playwright
+global teardown removes the temporary member and moderator, including their
+sessions, devices, audit actions, auth events and queued mail, and fails the
+test run if any residue remains. A shell trap repeats the cleanup if the run
+fails before Playwright starts.
+
+Member search calls `GET /moderation/users`, which is provided by
+[backend PR #6](https://github.com/MorinoCode/Tillsamanas-backend/pull/6)
+(`feat/moderation-member-search`). That endpoint is not on backend `main` yet,
+so [admin PR #1](https://github.com/MorinoCode/Tillsamanas-admin/pull/1) must
+merge after backend #6. The real test fails with a message naming backend #6
+and admin PR #1 when the endpoint is absent; it does not silently skip the
+search assertions. The CI job checks out the backend dependency
+branch for now and must move back to `main` after #6 merges.
+
+The script refuses a database that is not local or whose name does not contain
+`proof` or `test`. It expects the backend checkout at `../backend` (override with
+`BACKEND_DIR`) and an already-migrated database. If port 3355 is unavailable,
+set `ADMIN_PORT` to a free port.
+
+```bash
+PROOF_DATABASE_URL='postgresql://proof:proof@127.0.0.1:5432/tillsamanas_proof?schema=public'
+# Check out backend PR #6 in a scratch worktree:
+git -C ../backend worktree add ../backend-search origin/feat/moderation-member-search
+cd ../backend-search
+npm ci
+npx prisma generate
+# Once per disposable database:
+DATABASE_URL="$PROOF_DATABASE_URL" npx prisma migrate deploy
+cd ../admin
+BACKEND_DIR='../backend-search' DATABASE_URL="$PROOF_DATABASE_URL" \
+  npm run test:real-backend
+```
 
 ## Deployment
 

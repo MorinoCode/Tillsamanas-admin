@@ -1,0 +1,93 @@
+name: Admin CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, types, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:coverage
+      - run: npm run build
+
+  real-backend-proof:
+    name: Real backend proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: proof
+          POSTGRES_PASSWORD: proof
+          POSTGRES_DB: tillsamanas_proof
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U proof -d tillsamanas_proof"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://proof:proof@127.0.0.1:5432/tillsamanas_proof?schema=public
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: admin
+
+      # Member search depends on backend PR #6 (feat/moderation-member-search).
+      # Switch this ref back to main after #6 merges and this admin PR follows it.
+      - uses: actions/checkout@v4
+        with:
+          repository: MorinoCode/Tillsamanas-backend
+          ref: feat/moderation-member-search
+          path: backend
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            admin/package-lock.json
+            backend/package-lock.json
+
+      - run: npm ci
+        working-directory: admin
+
+      - name: Install backend dependencies and migrate the disposable database
+        working-directory: backend
+        run: |
+          npm ci
+          npx prisma generate
+          npx prisma migrate deploy
+
+      - run: npx playwright install --with-deps chromium
+        working-directory: admin
+
+      - name: Run the real backend proof
+        working-directory: admin
+        run: npm run test:real-backend
+        env:
+          PROOF_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          BACKEND_DIR: ${{ github.workspace }}/backend
+          REAL_BACKEND_FIXTURES: ${{ runner.temp }}/real-backend-fixtures.json

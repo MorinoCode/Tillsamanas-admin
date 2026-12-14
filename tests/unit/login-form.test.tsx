@@ -19,6 +19,12 @@ describe('LoginForm', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  it('explains that the account has no admin role', () => {
+    render(<LoginForm expired={false} denied />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('does not have access to the admin desk');
+  });
+
   it('names the authenticator code, not the password, when MFA is rejected', async () => {
     fetchMock
       .mockResolvedValueOnce(

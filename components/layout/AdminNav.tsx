@@ -9,12 +9,14 @@ import {
   Gavel,
   LayoutDashboard,
   MonitorSmartphone,
+  ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
 
 const items = [
   { href: '/overview', label: 'Overview', icon: LayoutDashboard },
   { href: '/reports', label: 'Reports', icon: ClipboardList },
+  { href: '/enforcement', label: 'Enforcement', icon: ShieldAlert },
   { href: '/appeals', label: 'Appeals', icon: Gavel },
   { href: '/host-reviews', label: 'Host reviews', icon: ShieldCheck },
   { href: '/sessions', label: 'Sessions', icon: MonitorSmartphone },
