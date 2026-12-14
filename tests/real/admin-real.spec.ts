@@ -12,10 +12,9 @@ interface Fixtures {
 }
 
 const SEARCH_DEPENDENCY =
-  'Member search requires MorinoCode/Tillsamanas-backend PR #6 ' +
-  '(branch feat/moderation-member-search), which adds GET /moderation/users. ' +
-  'Merge backend #6 before admin PR #1 ' +
-  '(https://github.com/MorinoCode/Tillsamanas-admin/pull/1).';
+  'Member search requires GET /moderation/users from MorinoCode/Tillsamanas-backend ' +
+  'main. Check out backend main (or point BACKEND_DIR at a main checkout) and ' +
+  'rerun the proof.';
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 

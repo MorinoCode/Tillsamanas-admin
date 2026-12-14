@@ -154,14 +154,11 @@ sessions, devices, audit actions, auth events and queued mail, and fails the
 test run if any residue remains. A shell trap repeats the cleanup if the run
 fails before Playwright starts.
 
-Member search calls `GET /moderation/users`, which is provided by
-[backend PR #6](https://github.com/MorinoCode/Tillsamanas-backend/pull/6)
-(`feat/moderation-member-search`). That endpoint is not on backend `main` yet,
-so [admin PR #1](https://github.com/MorinoCode/Tillsamanas-admin/pull/1) must
-merge after backend #6. The real test fails with a message naming backend #6
-and admin PR #1 when the endpoint is absent; it does not silently skip the
-search assertions. The CI job checks out the backend dependency
-branch for now and must move back to `main` after #6 merges.
+Member search calls `GET /moderation/users` from backend `main`
+([backend PR #6](https://github.com/MorinoCode/Tillsamanas-backend/pull/6) is
+merged). The CI job checks out backend `main`. When the endpoint is absent, the
+real test fails with a message naming that checkout; it does not silently skip
+the search assertions.
 
 The script refuses a database that is not local or whose name does not contain
 `proof` or `test`. It expects the backend checkout at `../backend` (override with
@@ -170,15 +167,15 @@ set `ADMIN_PORT` to a free port.
 
 ```bash
 PROOF_DATABASE_URL='postgresql://proof:proof@127.0.0.1:5432/tillsamanas_proof?schema=public'
-# Check out backend PR #6 in a scratch worktree:
-git -C ../backend worktree add ../backend-search origin/feat/moderation-member-search
-cd ../backend-search
+# Use a backend checkout of main:
+cd ../backend
+git switch main && git pull --ff-only
 npm ci
 npx prisma generate
 # Once per disposable database:
 DATABASE_URL="$PROOF_DATABASE_URL" npx prisma migrate deploy
 cd ../admin
-BACKEND_DIR='../backend-search' DATABASE_URL="$PROOF_DATABASE_URL" \
+BACKEND_DIR='../backend' DATABASE_URL="$PROOF_DATABASE_URL" \
   npm run test:real-backend
 ```
 
