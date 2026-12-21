@@ -19,9 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -53,19 +53,19 @@ jobs:
     env:
       DATABASE_URL: postgresql://proof:proof@127.0.0.1:5432/tillsamanas_proof?schema=public
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: admin
 
       # Member search (GET /moderation/users) is on backend main; the panel
       # must be proven against the code it will ship with.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: MorinoCode/Tillsamanas-backend
           ref: main
           path: backend
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
