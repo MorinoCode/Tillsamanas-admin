@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
-import { backendRequest } from '@/lib/backend';
-import { forbiddenOrigin, isSameOrigin, noStore } from '@/lib/http';
+import { AdminApiError, backendRequest } from '@/lib/backend';
+import {
+  apiErrorResponse,
+  clearSessionCookieOptions,
+  forbiddenOrigin,
+  isSameOrigin,
+  noStore,
+} from '@/lib/http';
 import { readSession, SESSION_COOKIE } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -15,12 +21,16 @@ export async function POST(request: Request): Promise<NextResponse> {
         token: session.token,
         userAgent: request.headers.get('user-agent'),
       });
-    } catch {
-      // Clear the local cookie even when the API is down. The server session
-      // still has its own short TTL, and the operator can revoke it later.
+    } catch (error) {
+      // A 401 means the backend session is already gone. Any other failure
+      // (outage, 5xx, invalid response) must keep the sealed cookie so the
+      // moderator can retry while the token still exists for revocation.
+      if (!(error instanceof AdminApiError) || error.status !== 401) {
+        return apiErrorResponse(error);
+      }
     }
   }
   const response = NextResponse.json({ success: true }, { status: 200 });
-  response.cookies.set(SESSION_COOKIE, '', { maxAge: 0, path: '/' });
+  response.cookies.set(SESSION_COOKIE, '', clearSessionCookieOptions());
   return noStore(response);
 }

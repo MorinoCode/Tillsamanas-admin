@@ -1,3 +1,4 @@
+import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Appeal, Report, Stats } from '@/lib/types';
 
@@ -19,6 +20,21 @@ vi.mock('@/lib/backend', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/backend')>();
   return { ...actual, backendRequest: backendRequestMock };
 });
+vi.mock('next-intl/server', async () => {
+  const { createTranslator } = await import('next-intl');
+  const messages = (await import('../../messages/en.json')).default;
+  const translate = createTranslator as unknown as (options: {
+    locale: string;
+    messages: typeof messages;
+    namespace?: string;
+  }) => unknown;
+  return {
+    getLocale: async () => 'en',
+    getMessages: async () => messages,
+    getTranslations: async (namespace?: string) =>
+      translate({ locale: 'en', messages, namespace }),
+  };
+});
 
 import OverviewPage from '@/app/(panel)/overview/page';
 import ReportsPage from '@/app/(panel)/reports/page';
@@ -29,6 +45,8 @@ import HostReviewsPage from '@/app/(panel)/host-reviews/page';
 import SessionsPage from '@/app/(panel)/sessions/page';
 import AuditPage from '@/app/(panel)/audit/page';
 import EnforcementPage from '@/app/(panel)/enforcement/page';
+import RootLayout from '@/app/layout';
+import { IconDefs } from '@/components/icons';
 
 const session = {
   token: 'moderator-token',
@@ -192,5 +210,22 @@ describe.each(pageCases)('$name page', ({ render, paths = [] }) => {
 
     await expect(render()).rejects.toThrow('NEXT_REDIRECT');
     expect(backendRequestMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('root layout', () => {
+  it('mounts the shared icon gradient sheet once for every panel page', async () => {
+    const tree = await RootLayout({ children: <div>panel</div> });
+    expect(tree.props.lang).toBe('en');
+    expect(tree.props.dir).toBe('ltr');
+
+    const body = React.Children.toArray(tree.props.children).find(
+      (child) => React.isValidElement(child) && child.type === 'body'
+    ) as React.ReactElement<{ children?: React.ReactNode }>;
+    expect(body).toBeDefined();
+    const bodyChildren = React.Children.toArray(body.props.children);
+    expect(
+      bodyChildren.filter((child) => React.isValidElement(child) && child.type === IconDefs)
+    ).toHaveLength(1);
   });
 });

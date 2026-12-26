@@ -89,7 +89,7 @@ Additional controls:
 - Security headers set `frame-ancestors 'none'`, `X-Frame-Options: DENY`,
   `Referrer-Policy: no-referrer`, a restrictive CSP in production and
   `X-Robots-Tag: noindex`.
-- The UI is English; evidence and audit views are read-only.
+- The UI ships in English and Persian (RTL) through `next-intl`; evidence and audit views are read-only.
 - The panel uses a BFF because the backend's cookie is scoped to the API host
   and the moderation allowlist gates the API. Pointing the browser directly at
   the API would break the origin and cookie contract.
@@ -120,6 +120,19 @@ gated and writes no audit row. The panel then calls the real
 `events/:id/(hide|restore)` routes. Every one of those mutation routes requires
 a fresh second factor and is audited on the backend.
 
+## Languages
+
+The admin panel uses `next-intl` with two complete catalogs in `messages/en.json`
+and `messages/fa.json`. The operator's choice is stored in the non-sensitive
+`NEXT_LOCALE` cookie (`en` or `fa`) and can be changed from the language switch
+on the sign-in page and in the panel shell. Without a saved choice, the panel
+follows the browser's `Accept-Language` header and otherwise defaults to English. `/api/locale` validates the return
+path and only redirects inside the admin origin. Persian pages render with
+`dir="rtl"` and `lang="fa"`; dates and relative times follow the Persian
+calendar and script. `tests/unit/i18n-catalog.test.ts` fails when a key is
+missing, empty, has different placeholders, or contains untranslated Latin text
+in the Persian catalog.
+
 ## Checks
 
 ```bash
@@ -139,6 +152,15 @@ API and the Next dev server; it covers sign-in, MFA, sign-out, a resolve action
 with re-authentication, direct member/content enforcement and the 375 px shell.
 It does not need backend credentials or a database; it is not a substitute for a
 staging run against the real API.
+
+The repository's `.github/workflows/dependency-security.yml` workflow runs on
+every pull request, merge-queue check, push to `main`, daily schedule and manual
+dispatch. It installs the lockfile with `npm ci --ignore-scripts --no-audit
+--no-fund`, fails on any `npm audit --audit-level=low` advisory, runs
+OSV-Scanner v2.8.1 against `package-lock.json`, and on public-repository pull
+requests runs GitHub dependency review. Keep the `Dependency audit and OSV scan`
+check required in branch protection and require branches to be up to date or
+use a merge queue.
 
 ### Real backend proof
 

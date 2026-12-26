@@ -7,9 +7,23 @@ const VERSION = 'v1';
 const AAD = Buffer.from('tillsamanas-admin-session-v1');
 const DEV_SECRET = 'dev-only-admin-session-secret-change-me';
 
+function isPlaceholderSecret(value: string): boolean {
+  const lower = value.trim().toLowerCase();
+  return (
+    lower.startsWith('dev-only-') ||
+    lower.includes('change-me') ||
+    lower.includes('replace-with')
+  );
+}
+
 function sessionSecret(): string {
   const secret = process.env.ADMIN_SESSION_SECRET || '';
-  if (secret.length >= 32) return secret;
+  if (secret.length >= 32) {
+    if (process.env.NODE_ENV === 'production' && isPlaceholderSecret(secret)) {
+      throw new Error('ADMIN_SESSION_SECRET must not use a placeholder value in production');
+    }
+    return secret;
+  }
   if (process.env.NODE_ENV === 'production') {
     throw new Error('ADMIN_SESSION_SECRET must be at least 32 characters in production');
   }
@@ -97,6 +111,16 @@ export function sessionCookieOptions(maxAge: number) {
     sameSite: 'strict' as const,
     path: '/',
     maxAge: Math.max(1, maxAge),
+  };
+}
+
+export function clearSessionCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict' as const,
+    path: '/',
+    maxAge: 0,
   };
 }
 

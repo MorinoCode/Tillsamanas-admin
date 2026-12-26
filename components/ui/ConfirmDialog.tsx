@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import clsx from 'clsx';
 
 export function ConfirmDialog({
@@ -26,6 +27,7 @@ export function ConfirmDialog({
   initialFocus?: React.RefObject<HTMLElement>;
   children?: React.ReactNode;
 }) {
+  const t = useTranslations('confirm');
   const titleId = useId();
   const descriptionId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -80,7 +82,7 @@ export function ConfirmDialog({
         aria-describedby={description ? descriptionId : undefined}
         className="w-full max-w-md rounded-xl border border-line bg-surface p-5 shadow-panel sm:p-6"
       >
-        <p className="admin-kicker">{danger ? 'Destructive action' : 'Confirm'}</p>
+        <p className="admin-kicker">{danger ? t('destructive') : t('confirm')}</p>
         <h2 id={titleId} className="mt-1 text-xl font-semibold text-ink">
           {title}
         </h2>
@@ -98,7 +100,7 @@ export function ConfirmDialog({
             onClick={onCancel}
             disabled={pending}
           >
-            Cancel
+            {t('cancel')}
           </button>
           <button
             type="button"
@@ -106,7 +108,7 @@ export function ConfirmDialog({
             onClick={onConfirm}
             disabled={pending}
           >
-            {pending ? 'Working…' : confirmLabel}
+            {pending ? t('working') : confirmLabel}
           </button>
         </div>
       </div>

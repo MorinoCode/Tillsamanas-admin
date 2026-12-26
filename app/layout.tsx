@@ -1,19 +1,36 @@
 import type { Metadata } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale, getMessages, getTranslations } from 'next-intl/server';
+import { localeDirection } from '@/lib/locale';
+import { IconDefs } from '@/components/icons';
 import './globals.css';
 
-export const metadata: Metadata = {
-  title: {
-    default: 'Tillsamanas Admin',
-    template: '%s · Tillsamanas Admin',
-  },
-  description: 'Operations console for Tillsamanas.',
-  robots: { index: false, follow: false },
-};
+export const dynamic = 'force-dynamic';
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('metadata');
+  return {
+    title: {
+      default: t('appTitle'),
+      template: `%s · ${t('appTitle')}`,
+    },
+    description: t('appDescription'),
+    robots: { index: false, follow: false },
+  };
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+  const messages = await getMessages();
   return (
-    <html lang="en" dir="ltr">
-      <body>{children}</body>
+    <html lang={locale} dir={localeDirection(locale)}>
+      <body>
+        {/* One gradient sheet for every 3D icon in the panel; see Icon3D.tsx. */}
+        <IconDefs />
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          {children}
+        </NextIntlClientProvider>
+      </body>
     </html>
   );
 }

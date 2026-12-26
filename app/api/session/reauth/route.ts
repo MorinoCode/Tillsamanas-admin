@@ -1,39 +1,34 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { backendRequest } from '@/lib/backend';
-import { apiErrorResponse, forbiddenOrigin, isSameOrigin } from '@/lib/http';
+import { AdminApiError, backendRequest } from '@/lib/backend';
+import {
+  apiErrorResponse,
+  expiredResponse,
+  forbiddenOrigin,
+  isSameOrigin,
+  readBoundedJson,
+} from '@/lib/http';
 import { readSession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
 const schema = z.object({
   password: z.string().min(1).max(200),
-  code: z.string().trim().min(6).max(32),
 });
 
 export async function POST(request: Request): Promise<NextResponse> {
   if (!isSameOrigin(request)) return forbiddenOrigin();
   const session = await readSession();
   if (!session) {
-    return NextResponse.json(
-      { success: false, code: 'SESSION_EXPIRED', message: 'Sign in again.' },
-      { status: 401 }
-    );
+    return expiredResponse();
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { success: false, code: 'INVALID_BODY', message: 'Send a JSON body.' },
-      { status: 400 }
-    );
-  }
-  const parsed = schema.safeParse(body);
+  const read = await readBoundedJson(request);
+  if (!read.ok) return read.response;
+  const parsed = schema.safeParse(read.body);
   if (!parsed.success) {
     return NextResponse.json(
-      { success: false, code: 'INVALID_BODY', message: 'Enter your password and authenticator code.' },
+      { success: false, code: 'INVALID_BODY', message: 'Enter your password.' },
       { status: 400 }
     );
   }
@@ -50,6 +45,13 @@ export async function POST(request: Request): Promise<NextResponse> {
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error) {
+    if (
+      error instanceof AdminApiError &&
+      error.status === 401 &&
+      (error.code === 'SESSION_REVOKED' || error.code === 'SESSION_EXPIRED')
+    ) {
+      return expiredResponse();
+    }
     return apiErrorResponse(error);
   }
 }

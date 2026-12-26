@@ -1,4 +1,7 @@
+import type { Metadata } from 'next';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { AdminApiError, backendRequest } from '@/lib/backend';
+import { errorMessage } from '@/lib/client-api';
 import { formatDate, shortId } from '@/lib/format';
 import { requireModerator } from '@/lib/server-auth';
 import type { SessionRow } from '@/lib/types';
@@ -10,10 +13,18 @@ import {
 } from '@/components/sessions/SessionActions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Sessions' };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('metadata');
+  return { title: t('sessions') };
+}
 
 export default async function SessionsPage() {
   const { session } = await requireModerator();
+  const t = await getTranslations('sessions');
+  const tErrors = await getTranslations('errors');
+  const tCommon = await getTranslations('common');
+  const locale = await getLocale();
   let rows: SessionRow[];
   try {
     const result = await backendRequest('/auth/sessions', { token: session.token });
@@ -21,7 +32,7 @@ export default async function SessionsPage() {
   } catch (error) {
     return (
       <ErrorState
-        message={error instanceof AdminApiError ? error.message : 'The session list could not be loaded.'}
+        message={error instanceof AdminApiError ? errorMessage(error, tErrors) : t('loadFailed')}
         retryHref="/sessions"
       />
     );
@@ -38,57 +49,55 @@ export default async function SessionsPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="admin-kicker">Account security</p>
-          <h1 className="admin-heading mt-1">Sessions</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-            Every browser that holds a moderator session for this account. Revocation takes effect on the next request.
-          </p>
+          <p className="admin-kicker">{t('kicker')}</p>
+          <h1 className="admin-heading mt-1">{t('title')}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{t('intro')}</p>
         </div>
         <RevokeOtherSessionsButton count={activeOthers} />
       </div>
 
       <section className="admin-card mt-6 overflow-hidden">
         {rows.length === 0 ? (
-          <EmptyState title="No sessions" body="A session appears after a successful password and authenticator sign-in." />
+          <EmptyState title={t('emptyTitle')} body={t('emptyBody')} />
         ) : (
           <div className="admin-scroll relative overflow-x-auto">
             <table className="admin-table min-w-[58rem]">
-              <caption className="sr-only">Moderator sessions for the signed-in account</caption>
+              <caption className="sr-only">{t('caption')}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Started</th>
-                  <th scope="col">Client</th>
-                  <th scope="col">Last seen</th>
-                  <th scope="col">Expires</th>
-                  <th scope="col">State</th>
-                  <th scope="col">Action</th>
+                  <th scope="col">{t('colStarted')}</th>
+                  <th scope="col">{t('colClient')}</th>
+                  <th scope="col">{t('colLastSeen')}</th>
+                  <th scope="col">{t('colExpires')}</th>
+                  <th scope="col">{t('colState')}</th>
+                  <th scope="col">{t('colAction')}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <td className="whitespace-nowrap text-xs">{formatDate(row.createdAt)}</td>
+                    <td className="whitespace-nowrap text-xs">{formatDate(row.createdAt, locale)}</td>
                     <td className="max-w-[20rem]">
-                      <span className="block font-mono text-[11px] text-muted">{row.ip || 'Unknown IP'}</span>
+                      <span className="block font-mono text-[11px] text-muted">{row.ip || tCommon('unknownIp')}</span>
                       <span className="mt-1 block truncate text-xs" title={row.userAgent || undefined}>
-                        {row.userAgent || 'Unknown client'}
+                        {row.userAgent || tCommon('unknownClient')}
                       </span>
                       <span className="mt-1 block font-mono text-[10px] text-muted">{shortId(row.id)}</span>
                     </td>
-                    <td className="whitespace-nowrap text-xs">{formatDate(row.lastSeenAt)}</td>
+                    <td className="whitespace-nowrap text-xs">{formatDate(row.lastSeenAt, locale)}</td>
                     <td className="whitespace-nowrap text-xs">
-                      <span className="block">Idle: {formatDate(row.idleExpiresAt)}</span>
-                      <span className="block text-muted">Max: {formatDate(row.absoluteExpiresAt)}</span>
+                      <span className="block">{t('idle', { date: formatDate(row.idleExpiresAt, locale) })}</span>
+                      <span className="block text-muted">{t('max', { date: formatDate(row.absoluteExpiresAt, locale) })}</span>
                     </td>
                     <td>
                       <div className="flex flex-wrap gap-1.5">
-                        {row.current ? <Badge tone="APPROVED">This browser</Badge> : null}
+                        {row.current ? <Badge tone="APPROVED">{t('thisBrowser')}</Badge> : null}
                         {row.revokedAt ? (
-                          <Badge tone="REJECTED">Revoked</Badge>
+                          <Badge tone="REJECTED">{t('revoked')}</Badge>
                         ) : isExpired(row) ? (
-                          <Badge tone="REJECTED">Expired</Badge>
+                          <Badge tone="REJECTED">{t('expired')}</Badge>
                         ) : (
-                          <Badge tone="PENDING">Active</Badge>
+                          <Badge tone="PENDING">{t('active')}</Badge>
                         )}
                       </div>
                     </td>

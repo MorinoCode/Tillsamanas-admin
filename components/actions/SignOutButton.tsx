@@ -1,9 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { LogOut } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { LogOut } from '@/components/icons';
+import clsx from 'clsx';
 
-export function SignOutButton() {
+export function SignOutButton({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
+  const t = useTranslations('common');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
 
@@ -20,7 +23,7 @@ export function SignOutButton() {
       if (!response.ok) throw new Error('Sign out failed');
       window.location.assign('/login');
     } catch {
-      setError('Could not sign out. Try again.');
+      setError(t('signOutFailed'));
       setPending(false);
     }
   };
@@ -31,13 +34,18 @@ export function SignOutButton() {
         type="button"
         onClick={() => void signOut()}
         disabled={pending}
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-paper/75 transition hover:bg-white/10 hover:text-paper disabled:opacity-50"
+        className={clsx(
+          'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition disabled:opacity-50',
+          tone === 'dark'
+            ? 'text-paper/75 hover:bg-white/10 hover:text-paper'
+            : 'text-muted hover:bg-raised hover:text-ink'
+        )}
       >
         <LogOut className="h-4 w-4" aria-hidden="true" />
-        {pending ? 'Signing out…' : 'Sign out'}
+        {pending ? t('signingOut') : t('signOut')}
       </button>
       {error ? (
-        <p role="alert" className="mt-1 text-xs text-[#ffb4a8]">
+        <p role="alert" className={clsx('mt-1 text-xs', tone === 'dark' ? 'text-[#ffb4a8]' : 'text-danger')}>
           {error}
         </p>
       ) : null}

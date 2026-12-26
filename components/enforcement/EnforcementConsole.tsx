@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { adminClientRequest } from '@/lib/client-api';
 import { SecureActionButton } from '@/components/actions/SecureActionButton';
 import { MemberSearch } from './MemberSearch';
@@ -14,6 +15,9 @@ function cleanId(value: string): string {
 }
 
 export function EnforcementConsole() {
+  const t = useTranslations('enforcementConsole');
+  const tCommon = useTranslations('common');
+  const tContentTypes = useTranslations('contentTypes');
   const [memberId, setMemberId] = useState('');
   const [selectedMember, setSelectedMember] = useState<MemberSummary | null>(null);
   const [days, setDays] = useState(7);
@@ -30,7 +34,7 @@ export function EnforcementConsole() {
   const daysValid = Number.isInteger(days) && days >= 1 && days <= 3650;
   const memberReasonValid = memberReason.trim().length >= 3 && memberReason.trim().length <= 500;
   const contentReasonValid = contentReason.trim().length <= 500;
-  const contentLabel = contentType === 'EVENT' ? 'event' : 'message';
+  const contentWord = contentType === 'EVENT' ? tContentTypes('event') : tContentTypes('message');
   const contentPath = contentType === 'EVENT' ? 'events' : 'messages';
 
   return (
@@ -40,19 +44,17 @@ export function EnforcementConsole() {
       </p>
 
       <section className="admin-card p-5" aria-labelledby="member-actions-heading">
-        <p className="admin-kicker">Members</p>
+        <p className="admin-kicker">{t('membersKicker')}</p>
         <h2 id="member-actions-heading" className="mt-1 text-lg font-semibold">
-          Suspension
+          {t('suspensionTitle')}
         </h2>
-        <p className="mt-1 max-w-2xl text-xs leading-5 text-muted">
-          Suspending blocks sign-in, chat, RSVP and hosting until the period ends. Unsuspending lifts it immediately.
-        </p>
+        <p className="mt-1 max-w-2xl text-xs leading-5 text-muted">{t('suspensionBody')}</p>
 
         <MemberSearch
           onSelect={(member) => {
             setMemberId(member.id);
             setSelectedMember(member);
-            setNotice(`Selected ${member.name || member.email || member.id}. Review the member before acting.`);
+            setNotice(t('selected', { name: member.name || member.email || member.id }));
           }}
         />
 
@@ -62,7 +64,7 @@ export function EnforcementConsole() {
               {selectedMember.name || selectedMember.email || selectedMember.id}
             </span>
             {selectedMember.name ? (
-              <span className="text-muted">{selectedMember.email || 'No email'}</span>
+              <span className="text-muted">{selectedMember.email || tCommon('noEmail')}</span>
             ) : null}
             <span className="break-all font-mono text-[11px] text-muted">{selectedMember.id}</span>
           </div>
@@ -71,10 +73,11 @@ export function EnforcementConsole() {
         <div className="mt-4 grid gap-4 lg:grid-cols-[1.3fr_0.7fr]">
           <div>
             <label htmlFor="member-id" className="admin-label">
-              Member ID
+              {t('memberId')}
             </label>
             <input
               id="member-id"
+              dir="ltr"
               className="admin-input font-mono text-sm"
               value={memberId}
               onChange={(event) => {
@@ -87,15 +90,15 @@ export function EnforcementConsole() {
               spellCheck={false}
               maxLength={128}
               aria-describedby="member-id-hint"
-              placeholder="Member UUID from a report or the audit trail"
+              placeholder={t('memberIdPlaceholder')}
             />
             <p id="member-id-hint" className="mt-1 text-[11px] leading-5 text-muted">
-              Search above, or paste an ID from a report or the audit trail. Letters, numbers, hyphen and underscore only.
+              {t('memberIdHint')}
             </p>
           </div>
           <div>
             <label htmlFor="suspension-days" className="admin-label">
-              Suspension days
+              {t('suspensionDays')}
             </label>
             <input
               id="suspension-days"
@@ -107,12 +110,12 @@ export function EnforcementConsole() {
               onChange={(event) => setDays(Number(event.target.value))}
             />
             {!daysValid ? (
-              <p className="mt-1 text-[11px] text-danger">Use a whole number from 1 to 3650.</p>
+              <p className="mt-1 text-[11px] text-danger">{t('daysInvalid')}</p>
             ) : null}
           </div>
           <div className="lg:col-span-2">
             <label htmlFor="member-reason" className="admin-label">
-              Reason
+              {t('reason')}
             </label>
             <input
               id="member-reason"
@@ -120,20 +123,20 @@ export function EnforcementConsole() {
               value={memberReason}
               onChange={(event) => setMemberReason(event.target.value)}
               maxLength={500}
-              placeholder="What did the member do?"
+              placeholder={t('reasonPlaceholder')}
             />
             {!memberReasonValid && memberReason.length > 0 ? (
-              <p className="mt-1 text-[11px] text-danger">The reason must be 3 to 500 characters.</p>
+              <p className="mt-1 text-[11px] text-danger">{t('reasonInvalid')}</p>
             ) : null}
           </div>
         </div>
 
         <div className="mt-4 flex flex-wrap gap-3">
           <SecureActionButton
-            label="Suspend member"
-            pendingLabel="Suspending…"
-            confirmTitle="Suspend this member?"
-            confirmBody={`Member ${member} will be suspended for ${days} ${days === 1 ? 'day' : 'days'}. Sign-in, chat, RSVP and hosting will stop.`}
+            label={t('suspend')}
+            pendingLabel={t('suspending')}
+            confirmTitle={t('suspendTitle')}
+            confirmBody={t('suspendBody', { id: member, days })}
             variant="danger"
             disabled={!memberValid || !daysValid || !memberReasonValid}
             action={() =>
@@ -142,34 +145,31 @@ export function EnforcementConsole() {
                 body: { days, reason: memberReason.trim() },
               })
             }
-            onSuccess={() => setNotice('Member suspended.')}
+            onSuccess={() => setNotice(t('suspendedNotice'))}
           />
           <SecureActionButton
-            label="Unsuspend member"
-            pendingLabel="Unsuspending…"
-            confirmTitle="Lift this suspension?"
-            confirmBody={`Member ${member} can sign in and use the community again immediately. This does not restore deleted content.`}
+            label={t('unsuspend')}
+            pendingLabel={t('unsuspending')}
+            confirmTitle={t('unsuspendTitle')}
+            confirmBody={t('unsuspendBody', { id: member })}
             disabled={!memberValid}
             action={() => adminClientRequest(`users/${member}/unsuspend`, { method: 'POST', body: {} })}
-            onSuccess={() => setNotice('Member unsuspended.')}
+            onSuccess={() => setNotice(t('unsuspendedNotice'))}
           />
         </div>
       </section>
 
       <section className="admin-card p-5" aria-labelledby="content-actions-heading">
-        <p className="admin-kicker">Reported content</p>
+        <p className="admin-kicker">{t('contentKicker')}</p>
         <h2 id="content-actions-heading" className="mt-1 text-lg font-semibold">
-          Hide or restore
+          {t('contentTitle')}
         </h2>
-        <p className="mt-1 max-w-2xl text-xs leading-5 text-muted">
-          Hiding removes the event or message from member views and keeps the row for evidence. Restoring makes it
-          visible again.
-        </p>
+        <p className="mt-1 max-w-2xl text-xs leading-5 text-muted">{t('contentBody')}</p>
 
         <div className="mt-4 grid gap-4 lg:grid-cols-[0.6fr_1.1fr_1.3fr]">
           <div>
             <label htmlFor="content-type" className="admin-label">
-              Content type
+              {t('contentType')}
             </label>
             <select
               id="content-type"
@@ -181,28 +181,29 @@ export function EnforcementConsole() {
                 setNotice('');
               }}
             >
-              <option value="EVENT">Event</option>
-              <option value="MESSAGE">Message</option>
+              <option value="EVENT">{tContentTypes('eventOption')}</option>
+              <option value="MESSAGE">{tContentTypes('messageOption')}</option>
             </select>
           </div>
           <div>
             <label htmlFor="content-id" className="admin-label">
-              {contentType === 'EVENT' ? 'Event ID' : 'Message ID'}
+              {contentType === 'EVENT' ? t('contentIdEvent') : t('contentIdMessage')}
             </label>
             <input
               id="content-id"
+              dir="ltr"
               className="admin-input font-mono text-sm"
               value={contentId}
               onChange={(event) => setContentId(event.target.value)}
               autoComplete="off"
               spellCheck={false}
               maxLength={128}
-              placeholder="UUID from a report"
+              placeholder={t('contentIdPlaceholder')}
             />
           </div>
           <div>
             <label htmlFor="content-reason" className="admin-label">
-              Reason <span className="normal-case tracking-normal">(optional)</span>
+              {t('contentReason')} <span className="normal-case tracking-normal">{tCommon('optional')}</span>
             </label>
             <input
               id="content-reason"
@@ -210,20 +211,20 @@ export function EnforcementConsole() {
               value={contentReason}
               onChange={(event) => setContentReason(event.target.value)}
               maxLength={500}
-              placeholder="Policy or safety reason"
+              placeholder={t('contentReasonPlaceholder')}
             />
             {!contentReasonValid ? (
-              <p className="mt-1 text-[11px] text-danger">The reason cannot exceed 500 characters.</p>
+              <p className="mt-1 text-[11px] text-danger">{t('contentReasonInvalid')}</p>
             ) : null}
           </div>
         </div>
 
         <div className="mt-4 flex flex-wrap gap-3">
           <SecureActionButton
-            label={`Hide ${contentLabel}`}
-            pendingLabel="Hiding…"
-            confirmTitle={`Hide this ${contentLabel}?`}
-            confirmBody={`The ${contentLabel} ${content} will no longer be visible to members. The audit trail keeps who hid it and why.`}
+            label={t('hide', { type: contentWord })}
+            pendingLabel={t('hiding')}
+            confirmTitle={t('hideTitle', { type: contentWord })}
+            confirmBody={t('hideBody', { type: contentWord, id: content })}
             variant="danger"
             disabled={!contentValid || !contentReasonValid}
             action={() =>
@@ -232,24 +233,21 @@ export function EnforcementConsole() {
                 body: { reason: contentReason.trim() || undefined },
               })
             }
-            onSuccess={() => setNotice(contentType === 'EVENT' ? 'Event hidden.' : 'Message hidden.')}
+            onSuccess={() => setNotice(contentType === 'EVENT' ? t('eventHidden') : t('messageHidden'))}
           />
           <SecureActionButton
-            label={`Restore ${contentLabel}`}
-            pendingLabel="Restoring…"
-            confirmTitle={`Restore this ${contentLabel}?`}
-            confirmBody={`The ${contentLabel} ${content} becomes visible to members again. The audit trail keeps the restore action.`}
+            label={t('restore', { type: contentWord })}
+            pendingLabel={t('restoring')}
+            confirmTitle={t('restoreTitle', { type: contentWord })}
+            confirmBody={t('restoreBody', { type: contentWord, id: content })}
             disabled={!contentValid}
             action={() => adminClientRequest(`${contentPath}/${content}/restore`, { method: 'POST', body: {} })}
-            onSuccess={() => setNotice(contentType === 'EVENT' ? 'Event visible.' : 'Message visible.')}
+            onSuccess={() => setNotice(contentType === 'EVENT' ? t('eventVisible') : t('messageVisible'))}
           />
         </div>
       </section>
 
-      <p className="text-xs leading-5 text-muted">
-        These actions are separate from a report decision. Resolving a report can hide its target or suspend a member
-        in one transaction; this screen is for a later correction or a direct enforcement action.
-      </p>
+      <p className="text-xs leading-5 text-muted">{t('footnote')}</p>
     </div>
   );
 }

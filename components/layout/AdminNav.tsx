@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import clsx from 'clsx';
 import {
   Activity,
@@ -11,23 +12,25 @@ import {
   MonitorSmartphone,
   ShieldAlert,
   ShieldCheck,
-} from 'lucide-react';
+} from '@/components/icons';
 
 const items = [
-  { href: '/overview', label: 'Overview', icon: LayoutDashboard },
-  { href: '/reports', label: 'Reports', icon: ClipboardList },
-  { href: '/enforcement', label: 'Enforcement', icon: ShieldAlert },
-  { href: '/appeals', label: 'Appeals', icon: Gavel },
-  { href: '/host-reviews', label: 'Host reviews', icon: ShieldCheck },
-  { href: '/sessions', label: 'Sessions', icon: MonitorSmartphone },
-  { href: '/audit', label: 'Audit', icon: Activity },
-];
+  { href: '/overview', key: 'overview', icon: LayoutDashboard },
+  { href: '/reports', key: 'reports', icon: ClipboardList },
+  { href: '/enforcement', key: 'enforcement', icon: ShieldAlert },
+  { href: '/appeals', key: 'appeals', icon: Gavel },
+  { href: '/host-reviews', key: 'hostReviews', icon: ShieldCheck },
+  { href: '/sessions', key: 'sessions', icon: MonitorSmartphone },
+  { href: '/audit', key: 'audit', icon: Activity },
+] as const;
 
 export function AdminNav({ mobile = false }: { mobile?: boolean }) {
   const pathname = usePathname();
+  const t = useTranslations('nav');
+
   if (mobile) {
     return (
-      <nav aria-label="Admin sections" className="admin-scroll flex gap-1 overflow-x-auto border-b border-line px-3 py-2 lg:hidden">
+      <nav aria-label={t('label')} className="admin-scroll flex min-w-0 flex-1 gap-1 overflow-x-auto py-1">
         {items.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
@@ -42,7 +45,7 @@ export function AdminNav({ mobile = false }: { mobile?: boolean }) {
               )}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
-              {item.label}
+              {t(item.key)}
             </Link>
           );
         })}
@@ -51,7 +54,7 @@ export function AdminNav({ mobile = false }: { mobile?: boolean }) {
   }
 
   return (
-    <nav aria-label="Admin sections" className="mt-8 space-y-1">
+    <nav aria-label={t('label')} className="mt-8 space-y-1">
       {items.map((item) => {
         const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
         const Icon = item.icon;
@@ -66,7 +69,7 @@ export function AdminNav({ mobile = false }: { mobile?: boolean }) {
             )}
           >
             <Icon className="h-4 w-4" aria-hidden="true" />
-            {item.label}
+            {t(item.key)}
           </Link>
         );
       })}

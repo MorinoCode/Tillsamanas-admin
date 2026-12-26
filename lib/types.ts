@@ -154,6 +154,21 @@ export interface MemberSearchPage {
   data: MemberSummary[];
 }
 
+export interface CommunityAnalytics {
+  weeklySignups: Array<{ weekStart: string; count: number }>;
+  topCities: Array<{ city: string; members: number; upcomingEvents: number }>;
+  events: {
+    totalUpcoming: number;
+    avgFillRatePercent: number;
+    cancellationRatePercent: number;
+  };
+  reports: {
+    pending: number;
+    resolvedLast30d: number;
+    avgResponseHours: number;
+  };
+}
+
 export interface Moderator {
   id: string;
   name: string;

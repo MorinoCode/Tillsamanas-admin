@@ -1,10 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  actionErrorMessage,
   adminClientRequest,
   ClientApiError,
+  errorMessage,
   isReauthRequired,
+  type ErrorMessageKey,
 } from '@/lib/client-api';
+import en from '../../messages/en.json';
+import fa from '../../messages/fa.json';
+
+const tEn = (key: ErrorMessageKey) => en.errors[key];
+const tFa = (key: ErrorMessageKey) => fa.errors[key];
 
 describe('adminClientRequest', () => {
   const fetchMock = vi.fn();
@@ -64,27 +70,64 @@ describe('adminClientRequest', () => {
   });
 });
 
-describe('actionErrorMessage', () => {
+describe('errorMessage', () => {
+  it('maps a missing or non-coded error to the generic action failure', () => {
+    expect(errorMessage(new Error('x'), tEn)).toBe(en.errors.actionFailed);
+    expect(errorMessage(null, tEn)).toBe(en.errors.actionFailed);
+    expect(errorMessage('boom', tEn)).toBe(en.errors.actionFailed);
+    expect(errorMessage({ status: 'nope', code: 'X', message: 'y' }, tEn)).toBe(en.errors.actionFailed);
+    expect(errorMessage({ status: 400, code: 'X' }, tEn)).toBe(en.errors.actionFailed);
+  });
+
   it('maps the important failures', () => {
-    expect(actionErrorMessage(new Error('x'))).toContain('action failed');
-    expect(actionErrorMessage(new ClientApiError(401, 'SESSION_EXPIRED', 'x'))).toContain(
-      'session expired'
+    expect(errorMessage(new ClientApiError(401, 'SESSION_EXPIRED', 'x'), tEn)).toBe(
+      en.errors.sessionExpired
     );
-    expect(actionErrorMessage(new ClientApiError(403, 'REAUTH_REQUIRED', 'x'))).toContain(
-      'authenticator'
+    expect(errorMessage(new ClientApiError(401, 'OTHER', 'x'), tEn)).toBe(en.errors.sessionExpired);
+    expect(errorMessage(new ClientApiError(403, 'REAUTH_REQUIRED', 'x'), tEn)).toBe(
+      en.errors.reauthRequired
     );
-    expect(actionErrorMessage(new ClientApiError(403, 'CSRF_REJECTED', 'x'))).toContain(
-      'blocked'
+    expect(errorMessage(new ClientApiError(0, 'NETWORK', 'x'), tEn)).toBe(en.errors.network);
+    expect(errorMessage(new ClientApiError(502, 'INVALID_RESPONSE', 'x'), tEn)).toBe(
+      en.errors.invalidResponse
     );
-    expect(actionErrorMessage(new ClientApiError(429, 'RATE_LIMITED', 'x'))).toContain('Too many');
-    expect(actionErrorMessage(new ClientApiError(404, 'NOT_FOUND', 'x'))).toContain(
-      'no longer exists'
+    expect(errorMessage(new ClientApiError(400, 'INVALID_BODY', 'x'), tEn)).toBe(
+      en.errors.invalidInput
     );
-    expect(actionErrorMessage(new ClientApiError(409, 'CONFLICT', 'Already decided'))).toBe(
-      'Already decided'
+    expect(errorMessage(new ClientApiError(403, 'CSRF_REJECTED', 'x'), tEn)).toBe(
+      en.errors.blocked
     );
-    expect(actionErrorMessage(new ClientApiError(502, 'DOWN', 'x'))).toContain('unavailable');
-    expect(actionErrorMessage(new ClientApiError(400, 'BAD', 'Fix the field'))).toBe('Fix the field');
+    expect(errorMessage(new ClientApiError(429, 'RATE_LIMITED', 'x'), tEn)).toBe(
+      en.errors.tooManyAttempts
+    );
+    expect(errorMessage(new ClientApiError(404, 'NOT_FOUND', 'x'), tEn)).toBe(
+      en.errors.notFoundRecord
+    );
+    expect(errorMessage(new ClientApiError(502, 'DOWN', 'x'), tEn)).toBe(en.errors.apiUnavailable);
+    expect(errorMessage(new ClientApiError(409, 'CONFLICT', 'Already decided'), tEn)).toBe(
+      en.errors.conflict
+    );
+    expect(errorMessage(new ClientApiError(400, 'BAD', 'Fix the field'), tEn)).toBe(
+      en.errors.invalidInput
+    );
+    expect(errorMessage(new ClientApiError(0, 'REAUTH_CANCELLED', 'x'), tEn)).toBe(
+      en.errors.cancelled
+    );
+    expect(errorMessage(new ClientApiError(418, 'TEAPOT', 'x'), tEn)).toBe(en.errors.actionFailed);
+  });
+
+  it('returns the same failures in Persian and never leaks English server text', () => {
+    expect(errorMessage(new ClientApiError(429, 'RATE_LIMITED', 'x'), tFa)).toBe(
+      fa.errors.tooManyAttempts
+    );
+    expect(errorMessage(new ClientApiError(0, 'NETWORK', 'x'), tFa)).toBe(fa.errors.network);
+    expect(errorMessage(new Error('x'), tFa)).toBe(fa.errors.actionFailed);
+    expect(errorMessage(new ClientApiError(409, 'CONFLICT', 'Report is already resolved'), tFa)).toBe(
+      fa.errors.conflict
+    );
+    expect(errorMessage(new ClientApiError(400, 'BAD', 'A reason is required.'), tFa)).toBe(
+      fa.errors.invalidInput
+    );
   });
 
   it('recognizes only the reauth code', () => {

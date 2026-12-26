@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NextIntlClientProvider } from 'next-intl';
 import { MemberSearch } from '@/components/enforcement/MemberSearch';
 import type { MemberSummary } from '@/lib/types';
+import en from '../../messages/en.json';
+import fa from '../../messages/fa.json';
 
 const fetchMock = vi.fn();
 
@@ -26,6 +29,14 @@ const member: MemberSummary = {
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 
+function renderSearch(onSelect: (member: MemberSummary) => void = vi.fn(), locale: 'en' | 'fa' = 'en') {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={locale === 'fa' ? fa : en}>
+      <MemberSearch onSelect={onSelect} />
+    </NextIntlClientProvider>
+  );
+}
+
 describe('MemberSearch', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock);
@@ -45,7 +56,7 @@ describe('MemberSearch', () => {
     );
     const onSelect = vi.fn();
     const user = userEvent.setup();
-    render(<MemberSearch onSelect={onSelect} />);
+    renderSearch(onSelect);
 
     await user.type(screen.getByLabelText('Find a member'), 'Nima');
     await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -81,7 +92,7 @@ describe('MemberSearch', () => {
         })
       );
     const user = userEvent.setup();
-    render(<MemberSearch onSelect={vi.fn()} />);
+    renderSearch(vi.fn());
 
     await user.type(screen.getByLabelText('Find a member'), 'Nima');
     await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -106,7 +117,7 @@ describe('MemberSearch', () => {
       })
     );
     const user = userEvent.setup();
-    render(<MemberSearch onSelect={vi.fn()} />);
+    renderSearch(vi.fn());
 
     await user.type(screen.getByLabelText('Find a member'), 'u2');
     await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -121,7 +132,7 @@ describe('MemberSearch', () => {
       response(503, { success: false, message: 'internal database detail' })
     );
     const user = userEvent.setup();
-    render(<MemberSearch onSelect={vi.fn()} />);
+    renderSearch(vi.fn());
 
     await user.type(screen.getByLabelText('Find a member'), 'Nima');
     await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -129,5 +140,28 @@ describe('MemberSearch', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('The admin API is unavailable. Try again.');
     expect(alert).not.toHaveTextContent('internal database detail');
+  });
+
+  it('renders the Persian labels and result count', async () => {
+    fetchMock.mockResolvedValueOnce(
+      response(200, {
+        success: true,
+        count: 1,
+        hasMore: false,
+        nextCursor: null,
+        data: [member],
+      })
+    );
+    const user = userEvent.setup();
+    renderSearch(vi.fn(), 'fa');
+
+    await user.type(screen.getByLabelText(fa.memberSearch.find), 'Nima');
+    await user.click(screen.getByRole('button', { name: fa.memberSearch.search }));
+
+    expect(await screen.findByText(/عضو پیدا شد/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'انتخاب «Nima Target» به‌عنوان عضو' })
+    ).toBeInTheDocument();
+    expect(screen.getByText(fa.memberSearch.use)).toBeInTheDocument();
   });
 });

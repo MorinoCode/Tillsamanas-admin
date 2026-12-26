@@ -2,13 +2,17 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Eye, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { Check, Eye, X } from '@/components/icons';
 import { adminClientRequest } from '@/lib/client-api';
 import type { Report } from '@/lib/types';
 import { SecureActionButton } from '@/components/actions/SecureActionButton';
 
 export function ReportActions({ report }: { report: Report }) {
   const router = useRouter();
+  const t = useTranslations('reportActions');
+  const tCommon = useTranslations('common');
+  const tContentTypes = useTranslations('contentTypes');
   const [note, setNote] = useState('');
   const [hideTarget, setHideTarget] = useState(false);
   const [suspend, setSuspend] = useState(report.targetType === 'PROFILE');
@@ -17,19 +21,19 @@ export function ReportActions({ report }: { report: Report }) {
   const [dismissNote, setDismissNote] = useState('');
 
   const afterDecision = () => router.push('/reports');
+  const contentTypeLabel =
+    report.targetType === 'MESSAGE' ? tContentTypes('message') : tContentTypes('event');
 
   return (
     <div className="space-y-6">
       {!report.readAt ? (
         <div className="rounded-lg border border-saffron/25 bg-saffron-soft/40 p-4">
-          <p className="text-sm font-semibold text-[#7c3a06]">This report is still unread.</p>
-          <p className="mt-1 text-xs leading-5 text-[#7c3a06]/80">
-            Marking it read moves it out of the unread queue. Opening the detail alone does not claim it.
-          </p>
+          <p className="text-sm font-semibold text-[#7c3a06]">{t('unreadTitle')}</p>
+          <p className="mt-1 text-xs leading-5 text-[#7c3a06]/80">{t('unreadBody')}</p>
           <div className="mt-3">
             <SecureActionButton
-              label="Mark read"
-              pendingLabel="Marking…"
+              label={t('markRead')}
+              pendingLabel={t('marking')}
               secure={false}
               variant="primary"
               action={() => adminClientRequest(`reports/${report.id}/read`, { method: 'POST', body: {} })}
@@ -46,17 +50,15 @@ export function ReportActions({ report }: { report: Report }) {
               <Check className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-lg font-semibold">Resolve the report</h2>
-              <p className="mt-1 text-xs leading-5 text-muted">
-                Send the reporter an outcome. Hiding and suspension stay internal.
-              </p>
+              <h2 className="text-lg font-semibold">{t('resolveTitle')}</h2>
+              <p className="mt-1 text-xs leading-5 text-muted">{t('resolveBody')}</p>
             </div>
           </div>
 
           <div className="mt-4 space-y-4">
             <div>
               <label htmlFor="resolution-note" className="admin-label">
-                Resolution note <span className="normal-case tracking-normal">(optional)</span>
+                {t('resolutionNote')} <span className="normal-case tracking-normal">{tCommon('optional')}</span>
               </label>
               <textarea
                 id="resolution-note"
@@ -64,7 +66,7 @@ export function ReportActions({ report }: { report: Report }) {
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
                 maxLength={2000}
-                placeholder="What did you decide?"
+                placeholder={t('notePlaceholder')}
               />
             </div>
 
@@ -76,7 +78,7 @@ export function ReportActions({ report }: { report: Report }) {
                   checked={hideTarget}
                   onChange={(event) => setHideTarget(event.target.checked)}
                 />
-                Hide the {report.targetType === 'MESSAGE' ? 'message' : 'event'} as part of this decision
+                {t('hideTarget', { type: contentTypeLabel })}
               </label>
             ) : null}
 
@@ -90,16 +92,16 @@ export function ReportActions({ report }: { report: Report }) {
                       checked={suspend}
                       onChange={(event) => setSuspend(event.target.checked)}
                     />
-                    Suspend the target member
+                    {t('suspendTarget')}
                   </label>
                 ) : (
-                  <p className="text-sm font-semibold">A profile report also suspends the member.</p>
+                  <p className="text-sm font-semibold">{t('profileSuspends')}</p>
                 )}
                 {suspend ? (
                   <div className="mt-3 grid gap-3 sm:grid-cols-[7rem_1fr]">
                     <div>
                       <label htmlFor="suspend-days" className="admin-label">
-                        Days
+                        {t('days')}
                       </label>
                       <input
                         id="suspend-days"
@@ -113,7 +115,7 @@ export function ReportActions({ report }: { report: Report }) {
                     </div>
                     <div>
                       <label htmlFor="suspend-reason" className="admin-label">
-                        Internal suspension reason
+                        {t('suspendReason')}
                       </label>
                       <input
                         id="suspend-reason"
@@ -121,7 +123,7 @@ export function ReportActions({ report }: { report: Report }) {
                         value={suspendReason}
                         onChange={(event) => setSuspendReason(event.target.value)}
                         maxLength={500}
-                        placeholder="Safety review"
+                        placeholder={t('suspendReasonPlaceholder')}
                       />
                     </div>
                   </div>
@@ -130,15 +132,15 @@ export function ReportActions({ report }: { report: Report }) {
             ) : null}
 
             <SecureActionButton
-              label="Resolve report"
-              pendingLabel="Resolving…"
-              confirmTitle="Resolve this report?"
+              label={t('resolve')}
+              pendingLabel={t('resolving')}
+              confirmTitle={t('resolveConfirmTitle')}
               confirmBody={
                 <span>
-                  The reporter will receive the outcome. {hideTarget ? 'The target will be hidden. ' : ''}
+                  {t('confirmOutcome')} {hideTarget ? `${t('confirmHide')} ` : ''}
                   {report.targetType === 'PROFILE' || suspend
-                    ? `The member will be suspended for ${suspendDays} days.`
-                    : 'No suspension will be applied.'}
+                    ? t('confirmSuspend', { days: suspendDays })
+                    : t('confirmNoSuspend')}
                 </span>
               }
               variant="primary"
@@ -175,16 +177,14 @@ export function ReportActions({ report }: { report: Report }) {
               <X className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-lg font-semibold">Dismiss the report</h2>
-              <p className="mt-1 text-xs leading-5 text-muted">
-                No enforcement. The reporter still learns that the report was reviewed.
-              </p>
+              <h2 className="text-lg font-semibold">{t('dismissTitle')}</h2>
+              <p className="mt-1 text-xs leading-5 text-muted">{t('dismissBody')}</p>
             </div>
           </div>
           <div className="mt-4 space-y-4">
             <div>
               <label htmlFor="dismiss-note" className="admin-label">
-                Internal note <span className="normal-case tracking-normal">(optional)</span>
+                {t('dismissNote')} <span className="normal-case tracking-normal">{tCommon('optional')}</span>
               </label>
               <textarea
                 id="dismiss-note"
@@ -192,14 +192,14 @@ export function ReportActions({ report }: { report: Report }) {
                 value={dismissNote}
                 onChange={(event) => setDismissNote(event.target.value)}
                 maxLength={2000}
-                placeholder="Why is no action needed?"
+                placeholder={t('dismissPlaceholder')}
               />
             </div>
             <SecureActionButton
-              label="Dismiss report"
-              pendingLabel="Dismissing…"
-              confirmTitle="Dismiss this report?"
-              confirmBody="No member will be hidden or suspended. The decision is audited and the reporter receives an outcome."
+              label={t('dismiss')}
+              pendingLabel={t('dismissing')}
+              confirmTitle={t('dismissConfirmTitle')}
+              confirmBody={t('dismissConfirmBody')}
               action={() =>
                 adminClientRequest(`reports/${report.id}/dismiss`, {
                   method: 'POST',
@@ -215,7 +215,7 @@ export function ReportActions({ report }: { report: Report }) {
       <div className="rounded-lg border border-line bg-paper/60 p-4">
         <p className="flex items-center gap-2 text-xs font-semibold text-muted">
           <Eye className="h-4 w-4" aria-hidden="true" />
-          Evidence is loaded separately, on purpose. Do not open it unless the decision needs it.
+          {t('evidenceNote')}
         </p>
       </div>
     </div>

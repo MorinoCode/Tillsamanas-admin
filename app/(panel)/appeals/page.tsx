@@ -1,6 +1,9 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { ArrowRight } from '@/components/icons';
 import { AdminApiError, backendRequest } from '@/lib/backend';
+import { errorMessage } from '@/lib/client-api';
 import { formatDate, personName, shortId } from '@/lib/format';
 import { requireModerator } from '@/lib/server-auth';
 import type { AppealList, AppealStatus } from '@/lib/types';
@@ -8,14 +11,13 @@ import { Badge } from '@/components/ui/Badge';
 import { EmptyState, ErrorState } from '@/components/ui/StateBlock';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Appeals' };
 
-const statuses: { value: AppealStatus | 'ALL'; label: string }[] = [
-  { value: 'PENDING', label: 'Pending' },
-  { value: 'ACCEPTED', label: 'Accepted' },
-  { value: 'REJECTED', label: 'Rejected' },
-  { value: 'ALL', label: 'All' },
-];
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('metadata');
+  return { title: t('appeals') };
+}
+
+const statusOptions: (AppealStatus | 'ALL')[] = ['PENDING', 'ACCEPTED', 'REJECTED', 'ALL'];
 
 function hrefFor(status: string, cursor?: string | null): string {
   const params = new URLSearchParams({ status });
@@ -29,10 +31,25 @@ export default async function AppealsPage({
   searchParams: Promise<{ status?: string; cursor?: string }>;
 }) {
   const { session } = await requireModerator();
+  const t = await getTranslations('appeals');
+  const tErrors = await getTranslations('errors');
+  const tCommon = await getTranslations('common');
+  const tStatuses = await getTranslations('statuses');
+  const locale = await getLocale();
+
+  const statusLabels: Record<AppealStatus | 'ALL', string> = {
+    PENDING: tStatuses('PENDING'),
+    ACCEPTED: tStatuses('ACCEPTED'),
+    REJECTED: tStatuses('REJECTED'),
+    ALL: tStatuses('ALL'),
+  };
+  const unknownMember = tCommon('unknownMember');
+
   const params = await searchParams;
-  const status = statuses.some((item) => item.value === params.status)
+  const status = statusOptions.includes(params.status as AppealStatus | 'ALL')
     ? (params.status as AppealStatus | 'ALL')
     : 'PENDING';
+  const statusLabel = statusLabels[status];
 
   let list: AppealList;
   try {
@@ -48,7 +65,7 @@ export default async function AppealsPage({
   } catch (error) {
     return (
       <ErrorState
-        message={error instanceof AdminApiError ? error.message : 'The appeal queue could not be loaded.'}
+        message={error instanceof AdminApiError ? errorMessage(error, tErrors) : t('loadFailed')}
         retryHref="/appeals"
       />
     );
@@ -56,67 +73,66 @@ export default async function AppealsPage({
 
   return (
     <div>
-      <p className="admin-kicker">Suspension review</p>
-      <h1 className="admin-heading mt-1">Appeals</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-        Suspended members submit these from the signed email link. Accepting lifts the current suspension; a stale appeal
-        is refused.
-      </p>
+      <p className="admin-kicker">{t('kicker')}</p>
+      <h1 className="admin-heading mt-1">{t('title')}</h1>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{t('intro')}</p>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2" aria-label="Appeal status filter">
-        {statuses.map((item) => (
+      <div className="mt-5 flex flex-wrap items-center gap-2" aria-label={t('filterLabel')}>
+        {statusOptions.map((value) => (
           <Link
-            key={item.value}
-            href={hrefFor(item.value)}
-            aria-current={status === item.value ? 'page' : undefined}
+            key={value}
+            href={hrefFor(value)}
+            aria-current={status === value ? 'page' : undefined}
             className={`inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-bold ${
-              status === item.value
+              status === value
                 ? 'border-ink bg-ink text-paper'
                 : 'border-line bg-surface text-muted hover:text-ink'
             }`}
           >
-            {item.label}
+            {statusLabels[value]}
           </Link>
         ))}
       </div>
 
       <section className="admin-card mt-4 overflow-hidden">
         {list.data.length === 0 ? (
-          <EmptyState title="No appeals here" body="An appeal appears here after a suspended member writes one." />
+          <EmptyState title={t('emptyTitle')} body={t('emptyBody')} />
         ) : (
           <div className="admin-scroll relative overflow-x-auto">
             <table className="admin-table min-w-[50rem]">
-              <caption className="sr-only">Member appeals with {status.toLowerCase()} status</caption>
+              <caption className="sr-only">
+                {t('caption', { status: statusLabel.toLowerCase() })}
+              </caption>
               <thead>
                 <tr>
-                  <th scope="col">Filed</th>
-                  <th scope="col">Member</th>
-                  <th scope="col">Suspension ends</th>
-                  <th scope="col">State</th>
-                  <th scope="col"><span className="sr-only">Open</span></th>
+                  <th scope="col">{t('colFiled')}</th>
+                  <th scope="col">{t('colMember')}</th>
+                  <th scope="col">{t('colSuspensionEnds')}</th>
+                  <th scope="col">{t('colState')}</th>
+                  <th scope="col"><span className="sr-only">{t('colOpen')}</span></th>
                 </tr>
               </thead>
               <tbody>
                 {list.data.map((appeal) => (
                   <tr key={appeal.id}>
                     <td>
-                      <span className="block text-xs font-semibold">{formatDate(appeal.createdAt)}</span>
+                      <span className="block text-xs font-semibold">{formatDate(appeal.createdAt, locale)}</span>
                       <span className="font-mono text-[10px] text-muted">{shortId(appeal.id)}</span>
                     </td>
                     <td>
-                      <span className="block text-sm font-semibold">{personName(appeal.user)}</span>
+                      <span className="block text-sm font-semibold">{personName(appeal.user, unknownMember)}</span>
                       <span className="block text-[11px] text-muted">{appeal.user.email}</span>
                     </td>
-                    <td className="text-xs">{formatDate(appeal.suspendedUntil)}</td>
+                    <td className="text-xs">{formatDate(appeal.suspendedUntil, locale)}</td>
                     <td>
-                      <Badge tone={appeal.status}>{appeal.status}</Badge>
+                      <Badge tone={appeal.status}>{statusLabels[appeal.status]}</Badge>
                     </td>
                     <td>
                       <Link
                         href={`/appeals/${appeal.id}`}
                         className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-brand"
                       >
-                        Review <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        {t('review')} <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </Link>
                     </td>
                   </tr>
@@ -130,7 +146,7 @@ export default async function AppealsPage({
       {list.hasMore && list.nextCursor ? (
         <div className="mt-5">
           <Link href={hrefFor(status, list.nextCursor)} className="admin-btn-secondary">
-            Next page
+            {tCommon('nextPage')}
           </Link>
         </div>
       ) : null}

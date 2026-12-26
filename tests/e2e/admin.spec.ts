@@ -134,9 +134,122 @@ test('opens the appeal, host, session and audit screens', async ({ page }) => {
   await page.getByRole('link', { name: 'Audit' }).first().click();
   await expect(page.getByRole('heading', { name: 'Audit', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Moderation actions', exact: true })).toBeVisible();
-  await expect(page.getByText('USER_SUSPENDED')).toBeVisible();
+  await expect(page.getByText('Suspended member', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Sign-in events', exact: true })).toBeVisible();
-  await expect(page.getByText('LOGIN_SUCCEEDED')).toBeVisible();
+  await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+});
+
+test('switches to Persian, renders RTL and covers the screens in Persian', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/login');
+
+  await page.getByRole('link', { name: 'Persian' }).click();
+  await expect(page.getByRole('heading', { name: 'باز کردن میز مدیریت' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fa');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByText('یک میز برای گزارش‌ها، اعتراض‌ها و نشست‌های پشت جامعه.')).toBeVisible();
+
+  await page.getByLabel('ایمیل').fill(email);
+  await page.getByLabel('گذرواژه').fill(password);
+  await page.getByRole('button', { name: 'ادامه' }).click();
+  await expect(page.getByLabel('کد برنامهٔ احراز هویت یا بازیابی')).toBeVisible();
+  await page.getByLabel('کد برنامهٔ احراز هویت یا بازیابی').fill(code);
+  await page.getByRole('button', { name: 'باز کردن میز مدیریت' }).click();
+  await page.waitForURL('**/overview');
+
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByRole('heading', { name: 'میز مدیریت در یک نگاه' })).toBeVisible();
+  await expect(page.getByText('واردشده به‌عنوان Mona Moderator')).toBeVisible();
+  await expect(page.getByText('گزارش‌های در انتظار')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'بخش‌های مدیریت' }).first()).toBeVisible();
+
+  await page.getByRole('link', { name: 'گزارش‌ها' }).first().click();
+  await expect(page.getByRole('heading', { name: 'گزارش‌ها', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'بازکردن' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Harassment in a direct message' })).toBeVisible();
+  await expect(page.getByText('گزارش پروفایل، عضو را نیز معلق می‌کند.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'حل گزارش' }).click();
+  const resolveDialog = page.getByRole('dialog', { name: 'این گزارش حل شود؟' });
+  await expect(resolveDialog).toBeVisible();
+  await expect(resolveDialog).toContainText('گزارش‌دهنده نتیجه را دریافت می‌کند.');
+  await resolveDialog.getByRole('button', { name: 'حل گزارش' }).click();
+  const reauthDialog = page.getByRole('dialog', { name: 'تأیید این کار' });
+  await expect(reauthDialog).toBeVisible();
+  await expect(reauthDialog.getByLabel('گذرواژه')).toBeVisible();
+  await expect(reauthDialog.getByLabel('کد برنامهٔ احراز هویت یا بازیابی')).toBeVisible();
+  await reauthDialog.getByRole('button', { name: 'لغو' }).click();
+  await expect(page.getByText('اقدام لغو شد.')).toBeVisible();
+
+  await page.getByRole('link', { name: 'اعتراض‌ها' }).first().click();
+  await expect(page.getByRole('heading', { name: 'اعتراض‌ها', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'بررسی', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'بررسی تعلیق' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'پذیرش اعتراض' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'بررسی‌های میزبان' }).first().click();
+  await expect(page.getByRole('heading', { name: 'بررسی‌های میزبان', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'تأیید میزبانی' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'نشست‌ها' }).first().click();
+  await expect(page.getByRole('heading', { name: 'نشست‌ها', exact: true })).toBeVisible();
+  await expect(page.getByText('این مرورگر')).toBeVisible();
+
+  await page.getByRole('link', { name: 'ممیزی' }).first().click();
+  await expect(page.getByRole('heading', { name: 'ممیزی', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'اقدام‌های مدیریتی' })).toBeVisible();
+  await expect(page.getByText('تعلیق عضو', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'رویدادهای ورود' })).toBeVisible();
+  await expect(page.getByText('ورود موفق', { exact: true })).toBeVisible();
+
+  await page.getByRole('link', { name: 'اعمال محدودیت' }).first().click();
+  await expect(page.getByRole('heading', { name: 'اعضا و محتوا' })).toBeVisible();
+  await page.getByLabel('یافتن عضو').fill('Nima');
+  await page.getByRole('button', { name: 'جست‌وجو', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'انتخاب «Nima Target» به‌عنوان عضو' })
+  ).toBeVisible();
+  const desktopOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+  );
+  expect(desktopOverflow).toBeLessThanOrEqual(1);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/overview');
+  await expect(page.getByRole('heading', { name: 'میز مدیریت در یک نگاه' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByRole('navigation', { name: 'بخش‌های مدیریت' })).toBeVisible();
+  const mobileOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+  );
+  expect(mobileOverflow).toBeLessThanOrEqual(1);
+  await page.getByRole('link', { name: 'گزارش‌ها' }).first().click();
+  await expect(page.getByRole('heading', { name: 'گزارش‌ها', exact: true })).toBeVisible();
+  const mobileTableOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+  );
+  expect(mobileTableOverflow).toBeLessThanOrEqual(1);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/enforcement');
+  await expect(page.getByRole('heading', { name: 'اعضا و محتوا' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('link', { name: 'انگلیسی' }).click();
+  await expect(page.getByRole('heading', { name: 'Members and content' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  expect(new URL(page.url()).pathname).toBe('/enforcement');
+});
+
+test('follows the browser language before a choice is saved', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'fa-IR' });
+  const page = await context.newPage();
+  await page.goto('/login');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fa');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByRole('heading', { name: 'باز کردن میز مدیریت' })).toBeVisible();
+  await context.close();
 });
 
 test('keeps the mobile shell usable without page overflow', async ({ page }) => {

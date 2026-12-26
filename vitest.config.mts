@@ -20,6 +20,7 @@ export default defineConfig({
         'lib/backend.ts',
         'lib/client-api.ts',
         'lib/format.ts',
+        'lib/locale.ts',
       ],
       thresholds: {
         statements: 100,

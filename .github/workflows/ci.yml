@@ -14,6 +14,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  icons-mirror:
+    name: Icon mirror
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: admin
+      - uses: actions/checkout@v4
+        with:
+          repository: MorinoCode/Tillsamanas-frontend
+          ref: main
+          path: frontend
+      - name: Compare the shared icon folder and integrity test
+        run: |
+          diff -rq frontend/components/icons admin/components/icons
+          cmp frontend/tests/unit/icons.test.tsx admin/tests/unit/icons.test.tsx
+
   verify:
     name: Lint, types, tests and build
     runs-on: ubuntu-latest

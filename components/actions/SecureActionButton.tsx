@@ -2,14 +2,15 @@
 
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import clsx from 'clsx';
-import { actionErrorMessage, ClientApiError } from '@/lib/client-api';
+import { errorMessage } from '@/lib/client-api';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAdminAction } from './AdminActionProvider';
 
 export function SecureActionButton({
   label,
-  pendingLabel = 'Working…',
+  pendingLabel,
   confirmTitle,
   confirmBody,
   action,
@@ -31,6 +32,8 @@ export function SecureActionButton({
   onSuccess?: () => void;
 }) {
   const router = useRouter();
+  const t = useTranslations('common');
+  const tErrors = useTranslations('errors');
   const { runSecure } = useAdminAction();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -49,11 +52,7 @@ export function SecureActionButton({
       else router.refresh();
     } catch (caught) {
       setOpen(false);
-      if (caught instanceof ClientApiError && caught.code === 'REAUTH_CANCELLED') {
-        setError('Action cancelled.');
-      } else {
-        setError(actionErrorMessage(caught));
-      }
+      setError(errorMessage(caught, tErrors));
     } finally {
       setPending(false);
       triggerRef.current?.focus();
@@ -81,7 +80,7 @@ export function SecureActionButton({
           else void execute();
         }}
       >
-        {pending ? pendingLabel : label}
+        {pending ? (pendingLabel ?? t('working')) : label}
       </button>
       {error ? (
         <span role="alert" className="max-w-xs text-xs leading-5 text-danger">

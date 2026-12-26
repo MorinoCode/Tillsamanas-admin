@@ -1,15 +1,17 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { adminClientRequest } from '@/lib/client-api';
 import { SecureActionButton } from '@/components/actions/SecureActionButton';
 
 export function RevokeOtherSessionsButton({ count }: { count: number }) {
+  const t = useTranslations('sessionActions');
   return (
     <SecureActionButton
-      label="Revoke all other sessions"
-      pendingLabel="Revoking…"
-      confirmTitle="Revoke every other session?"
-      confirmBody={`${count} other ${count === 1 ? 'session' : 'sessions'} will lose access immediately. This browser stays signed in.`}
+      label={t('revokeOthers')}
+      pendingLabel={t('revoking')}
+      confirmTitle={t('revokeOthersTitle')}
+      confirmBody={t('revokeOthersBody', { count })}
       variant="danger"
       secure={false}
       disabled={count === 0}
@@ -19,12 +21,13 @@ export function RevokeOtherSessionsButton({ count }: { count: number }) {
 }
 
 export function RevokeSessionButton({ sessionId }: { sessionId: string }) {
+  const t = useTranslations('sessionActions');
   return (
     <SecureActionButton
-      label="Revoke"
-      pendingLabel="Revoking…"
-      confirmTitle="Revoke this session?"
-      confirmBody="That browser loses access on its next request."
+      label={t('revoke')}
+      pendingLabel={t('revoking')}
+      confirmTitle={t('revokeTitle')}
+      confirmBody={t('revokeBody')}
       variant="danger"
       secure={false}
       action={() => adminClientRequest(`auth/sessions/${sessionId}/revoke`, { method: 'POST', body: {} })}

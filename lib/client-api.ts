@@ -55,20 +55,56 @@ export function isReauthRequired(error: unknown): boolean {
   return error instanceof ClientApiError && error.code === 'REAUTH_REQUIRED';
 }
 
-export function actionErrorMessage(error: unknown): string {
-  if (!(error instanceof ClientApiError)) {
-    return 'The action failed. Try again.';
-  }
-  if (error.code === 'SESSION_EXPIRED' || error.status === 401) {
-    return 'Your session expired. Sign in again.';
-  }
-  if (error.code === 'REAUTH_REQUIRED') {
-    return 'Confirm your password and authenticator code to continue.';
-  }
-  if (error.status === 403) return 'This request was blocked. Reload the page and try again.';
-  if (error.status === 429) return 'Too many attempts. Wait a minute and try again.';
-  if (error.status === 404) return 'This record no longer exists.';
-  if (error.status === 409) return error.message;
-  if (error.status >= 500) return 'The admin API is unavailable. Try again.';
-  return error.message;
+export type ErrorMessageKey =
+  | 'actionFailed'
+  | 'sessionExpired'
+  | 'reauthRequired'
+  | 'blocked'
+  | 'tooManyAttempts'
+  | 'notFoundRecord'
+  | 'apiUnavailable'
+  | 'network'
+  | 'invalidResponse'
+  | 'invalidInput'
+  | 'conflict'
+  | 'cancelled';
+
+export type ErrorTranslator = (key: ErrorMessageKey) => string;
+
+interface CodedError {
+  status: number;
+  code: string;
+  message: string;
+}
+
+function isCodedError(error: unknown): error is CodedError {
+  if (!error || typeof error !== 'object') return false;
+  const row = error as Record<string, unknown>;
+  return (
+    typeof row.status === 'number' &&
+    typeof row.code === 'string' &&
+    typeof row.message === 'string'
+  );
+}
+
+/**
+ * Maps a client or server API error to a localized message. The translator is
+ * the `errors` namespace of the active catalog. Every returned string comes
+ * from the catalog so server-originated English text never leaks into the
+ * Persian panel; conflicts and validation refusals get fixed, actionable copy.
+ */
+export function errorMessage(error: unknown, t: ErrorTranslator): string {
+  if (!isCodedError(error)) return t('actionFailed');
+  if (error.code === 'SESSION_EXPIRED' || error.status === 401) return t('sessionExpired');
+  if (error.code === 'REAUTH_REQUIRED') return t('reauthRequired');
+  if (error.code === 'NETWORK') return t('network');
+  if (error.code === 'INVALID_RESPONSE') return t('invalidResponse');
+  if (error.code === 'REAUTH_CANCELLED') return t('cancelled');
+  if (error.status === 400) return t('invalidInput');
+  if (error.status === 403) return t('blocked');
+  if (error.status === 404) return t('notFoundRecord');
+  if (error.status === 409) return t('conflict');
+  if (error.status === 429) return t('tooManyAttempts');
+  if (error.status >= 500) return t('apiUnavailable');
+  return t('actionFailed');
 }

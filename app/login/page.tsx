@@ -1,16 +1,23 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 import { LoginForm } from '@/components/login/LoginForm';
+import { LocaleSwitcher } from '@/components/layout/LocaleSwitcher';
 import { readSession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = { title: 'Sign in' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('metadata');
+  return { title: t('login') };
+}
 
 export default async function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<{ expired?: string; denied?: string }>;
 }) {
+  const t = await getTranslations('login.page');
   const params = await searchParams;
   const session = await readSession();
   const forceSignIn = params.expired === '1' || params.denied === '1';
@@ -28,31 +35,35 @@ export default async function LoginPage({
           aria-hidden="true"
         />
         <div className="relative">
-          <p className="text-[11px] font-bold uppercase tracking-[0.32em] text-[#e7b66b]">Tillsamanas</p>
-          <p className="mt-2 text-sm text-paper/60">Operations ledger · Stockholm</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.32em] text-[#e7b66b] rtl:tracking-normal">
+            Tillsamanas
+          </p>
+          <p className="mt-2 text-sm text-paper/60">{t('operationsLedger')}</p>
         </div>
         <div className="relative max-w-lg">
-          <p className="admin-kicker text-[#e7b66b]">Admin panel</p>
-          <h2 className="mt-3 text-4xl font-semibold leading-[1.1] tracking-tight xl:text-5xl">
-            One desk for the reports, appeals and sessions behind the community.
+          <p className="admin-kicker text-[#e7b66b]">{t('kicker')}</p>
+          <h2 className="mt-3 text-4xl font-semibold leading-[1.1] tracking-tight rtl:tracking-normal xl:text-5xl">
+            {t('title')}
           </h2>
-          <p className="mt-5 max-w-md text-sm leading-7 text-paper/65">
-            This surface is separate from the member app. It uses a moderator account, a second factor and a short
-            step-up window for destructive work.
-          </p>
+          <p className="mt-5 max-w-md text-sm leading-7 text-paper/65">{t('body')}</p>
         </div>
-        <p className="relative text-xs text-paper/40">Internal tool · noindex · audit trail enabled</p>
+        <p className="relative text-xs text-paper/40">{t('footnote')}</p>
       </section>
 
       <section className="flex min-h-screen items-center justify-center px-5 py-10 sm:px-8">
         <div className="w-full max-w-md">
+          <div className="mb-6 flex justify-end">
+            <LocaleSwitcher />
+          </div>
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink text-sm font-bold text-paper">
               T
             </span>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-saffron">Tillsamanas</p>
-              <p className="text-sm font-semibold">Admin panel</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-saffron rtl:tracking-normal">
+                Tillsamanas
+              </p>
+              <p className="text-sm font-semibold">{t('kicker')}</p>
             </div>
           </div>
           <div className="admin-card p-6 sm:p-8">

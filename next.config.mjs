@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import createNextIntlPlugin from 'next-intl/plugin';
 
 /** @type {import('next').NextConfig} */
 const isProduction = process.env.NODE_ENV === 'production';
@@ -15,6 +16,10 @@ const securityHeaders = [
 ];
 
 if (isProduction) {
+  securityHeaders.push({
+    key: 'Strict-Transport-Security',
+    value: 'max-age=31536000; includeSubDomains',
+  });
   securityHeaders.push({
     key: 'Content-Security-Policy',
     value: [
@@ -43,4 +48,6 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
+
+export default withNextIntl(nextConfig);

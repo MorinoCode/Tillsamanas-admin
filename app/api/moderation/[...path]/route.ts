@@ -1,8 +1,15 @@
 import { NextResponse } from 'next/server';
 import { AdminApiError, backendRequest } from '@/lib/backend';
-import { apiErrorResponse, expiredResponse, forbiddenOrigin, isSameOrigin, noStore } from '@/lib/http';
+import {
+  apiErrorResponse,
+  expiredResponse,
+  forbiddenOrigin,
+  isSameOrigin,
+  noStore,
+  readBoundedJson,
+} from '@/lib/http';
 import { normalizeModerationPath } from '@/lib/paths';
-import { readSession, SESSION_COOKIE } from '@/lib/session';
+import { readSession } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,14 +38,9 @@ async function handle(request: Request, context: Context): Promise<NextResponse>
 
   let body: unknown;
   if (method === 'POST') {
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json(
-        { success: false, code: 'INVALID_BODY', message: 'Send a JSON body.' },
-        { status: 400 }
-      );
-    }
+    const read = await readBoundedJson(request);
+    if (!read.ok) return read.response;
+    body = read.body;
   }
 
   try {
@@ -62,9 +64,7 @@ async function handle(request: Request, context: Context): Promise<NextResponse>
       console.error('Moderation proxy request failed', error);
     }
     if (error instanceof AdminApiError && error.status === 401) {
-      const response = expiredResponse();
-      response.cookies.set(SESSION_COOKIE, '', { maxAge: 0, path: '/' });
-      return response;
+      return expiredResponse();
     }
     return apiErrorResponse(error);
   }

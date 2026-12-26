@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ClientApiError, actionErrorMessage, isReauthRequired } from '@/lib/client-api';
+import { useTranslations } from 'next-intl';
+import { ClientApiError, errorMessage, isReauthRequired } from '@/lib/client-api';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 interface SecureActionContext {
@@ -18,21 +19,32 @@ interface PendingReauth {
 
 export function AdminActionProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [reauth, setReauth] = useState<PendingReauth | null>(null);
+  const t = useTranslations('reauth');
+  const tErrors = useTranslations('errors');
+  const [reauthOpen, setReauthOpen] = useState(false);
+  const waitersRef = useRef<PendingReauth[]>([]);
   const [password, setPassword] = useState('');
-  const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const passwordRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!reauth) {
+    if (!reauthOpen) {
       setPassword('');
-      setCode('');
       setError('');
       setPending(false);
     }
-  }, [reauth]);
+  }, [reauthOpen]);
+
+  const flushWaiters = useCallback((outcome: { ok: true } | { ok: false; error: unknown }) => {
+    const waiters = waitersRef.current;
+    waitersRef.current = [];
+    setReauthOpen(false);
+    for (const waiter of waiters) {
+      if (outcome.ok) waiter.resolve();
+      else waiter.reject(outcome.error);
+    }
+  }, []);
 
   const runSecure = useCallback(
     async <T,>(action: () => Promise<T>): Promise<T> => {
@@ -41,7 +53,8 @@ export function AdminActionProvider({ children }: { children: React.ReactNode })
       } catch (caught) {
         if (!isReauthRequired(caught)) throw caught;
         await new Promise<void>((resolve, reject) => {
-          setReauth({ resolve, reject });
+          waitersRef.current.push({ resolve, reject });
+          setReauthOpen(true);
         });
         return action();
       }
@@ -50,15 +63,17 @@ export function AdminActionProvider({ children }: { children: React.ReactNode })
   );
 
   const cancelReauth = useCallback(() => {
-    reauth?.reject(new ClientApiError(0, 'REAUTH_CANCELLED', 'Re-authentication cancelled.'));
-    setReauth(null);
-  }, [reauth]);
+    flushWaiters({
+      ok: false,
+      error: new ClientApiError(0, 'REAUTH_CANCELLED', t('cancelled')),
+    });
+  }, [flushWaiters, t]);
 
   const submitReauth = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!reauth || pending) return;
-    if (!password || !code.trim()) {
-      setError('Enter your password and authenticator code.');
+    if (!reauthOpen || pending) return;
+    if (!password) {
+      setError(t('emptyFields'));
       return;
     }
     setPending(true);
@@ -68,7 +83,7 @@ export function AdminActionProvider({ children }: { children: React.ReactNode })
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ password, code: code.trim() }),
+        body: JSON.stringify({ password }),
       });
       const body = (await res.json().catch(() => ({}))) as {
         success?: boolean;
@@ -79,17 +94,21 @@ export function AdminActionProvider({ children }: { children: React.ReactNode })
         throw new ClientApiError(
           res.status,
           body.code || 'REAUTH_FAILED',
-          body.message || 'Re-authentication failed.'
+          body.message || t('failed')
         );
       }
-      reauth.resolve();
-      setReauth(null);
+      flushWaiters({ ok: true });
       router.refresh();
     } catch (caught) {
+      if (caught instanceof ClientApiError && caught.code === 'SESSION_EXPIRED') {
+        flushWaiters({ ok: false, error: caught });
+        router.push('/login?reason=expired');
+        return;
+      }
       setError(
-        caught instanceof ClientApiError && caught.status === 401 && caught.code !== 'SESSION_EXPIRED'
-          ? 'The password or authenticator code was not accepted.'
-          : actionErrorMessage(caught)
+        caught instanceof ClientApiError && caught.status === 401
+          ? t('rejected')
+          : errorMessage(caught, tErrors)
       );
       setPending(false);
     }
@@ -99,10 +118,10 @@ export function AdminActionProvider({ children }: { children: React.ReactNode })
     <Context.Provider value={{ runSecure }}>
       {children}
       <ConfirmDialog
-        open={Boolean(reauth)}
-        title="Confirm this action"
-        description="Enter your password and a fresh authenticator code. This permission lasts five minutes."
-        confirmLabel={pending ? 'Checking…' : 'Confirm'}
+        open={reauthOpen}
+        title={t('title')}
+        description={t('description')}
+        confirmLabel={pending ? t('checking') : t('confirm')}
         pending={pending}
         initialFocus={passwordRef}
         onConfirm={() => {
@@ -114,33 +133,18 @@ export function AdminActionProvider({ children }: { children: React.ReactNode })
         <form id="reauth-form" onSubmit={submitReauth} className="space-y-3">
           <div>
             <label htmlFor="reauth-password" className="admin-label">
-              Password
+              {t('password')}
             </label>
             <input
               ref={passwordRef}
               id="reauth-password"
               type="password"
+              dir="ltr"
               autoComplete="current-password"
               className="admin-input"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               disabled={pending}
-            />
-          </div>
-          <div>
-            <label htmlFor="reauth-code" className="admin-label">
-              Authenticator or recovery code
-            </label>
-            <input
-              id="reauth-code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              className="admin-input font-mono tracking-[0.16em]"
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-              disabled={pending}
-              maxLength={32}
               aria-describedby={error ? 'reauth-error' : undefined}
             />
           </div>
