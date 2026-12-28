@@ -216,4 +216,23 @@ describe('bounded JSON on admin routes', () => {
     expect(await proxyResponse.json()).toMatchObject({ code: 'PAYLOAD_TOO_LARGE' });
     expect(backendRequestMock).not.toHaveBeenCalled();
   });
+
+  it('forwards an image larger than the JSON cap as bytes, up to 5 MB', async () => {
+    backendRequestMock.mockResolvedValueOnce({ success: true });
+    const image = 'x'.repeat(MAX_JSON_BODY_BYTES * 2);
+    const url = 'http://admin.test/api/moderation/home-cards/image';
+    const sent = await proxyPost(streamRequest(url, [image]), context(['home-cards', 'image']));
+    expect(sent.status).toBe(200);
+    const [path, options] = backendRequestMock.mock.calls[0];
+    expect(path).toBe('/home-cards/image');
+    expect(options.body).toBeInstanceOf(Uint8Array);
+    expect(options.body.byteLength).toBe(image.length);
+
+    const tooLarge = await proxyPost(
+      jsonRequest(url, 'x', { 'content-length': String(5 * 1024 * 1024 + 1) }),
+      context(['home-cards', 'image'])
+    );
+    expect(tooLarge.status).toBe(413);
+    expect(backendRequestMock).toHaveBeenCalledTimes(1);
+  });
 });

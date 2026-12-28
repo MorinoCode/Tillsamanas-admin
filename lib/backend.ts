@@ -38,6 +38,7 @@ export async function backendRequest(
   options: {
     token?: string;
     method?: 'GET' | 'POST';
+    /** Sent as JSON, except raw bytes, which go out unchanged for the API to inspect. */
     body?: unknown;
     userAgent?: string | null;
     timeoutMs?: number;
@@ -46,7 +47,10 @@ export async function backendRequest(
   if (!path.startsWith('/')) throw new Error('Moderation path must start with /');
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  const raw = options.body instanceof Uint8Array ? options.body : null;
+  if (options.body !== undefined) {
+    headers['Content-Type'] = raw ? 'application/octet-stream' : 'application/json';
+  }
   if (options.userAgent) headers['User-Agent'] = options.userAgent;
 
   const endpoint = `${baseUrl()}${path}`;
@@ -55,7 +59,7 @@ export async function backendRequest(
     response = await fetch(endpoint, {
       method: options.method || 'GET',
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: raw ? (raw as BodyInit) : options.body === undefined ? undefined : JSON.stringify(options.body),
       cache: 'no-store',
       signal: AbortSignal.timeout(options.timeoutMs ?? 15_000),
     });

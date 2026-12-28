@@ -66,6 +66,8 @@ async function createMember() {
       password: memberPassword,
       name: memberName,
       age: 30,
+      city: 'Stockholm',
+      interests: ['Coffee / Fika'],
       acceptGuidelines: true,
       lang: 'en',
     }),

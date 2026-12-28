@@ -20,6 +20,7 @@ export async function adminClientRequest<T>(
   path: string,
   options: { method?: 'GET' | 'POST'; body?: unknown } = {}
 ): Promise<T> {
+  const file = options.body instanceof Blob ? options.body : null;
   let response: Response;
   try {
     response = await fetch(`/api/moderation/${path}`, {
@@ -27,9 +28,11 @@ export async function adminClientRequest<T>(
       credentials: 'same-origin',
       headers: {
         Accept: 'application/json',
-        ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(options.body === undefined
+          ? {}
+          : { 'Content-Type': file ? 'application/octet-stream' : 'application/json' }),
       },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: file ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
     });
   } catch {
     throw new ClientApiError(0, 'NETWORK', 'The admin panel could not reach the server.');

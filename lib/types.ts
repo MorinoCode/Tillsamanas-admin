@@ -78,6 +78,41 @@ export interface HostReview {
   };
 }
 
+export const HOME_CARD_LANGUAGES = ['fa', 'sv', 'en'] as const;
+export type HomeCardLanguage = (typeof HOME_CARD_LANGUAGES)[number];
+
+export interface HomeCardText {
+  title: string;
+  subtitle: string;
+  description: string;
+  buttonLabel: string;
+  stats: Array<{ value: string; label: string }>;
+}
+
+export interface HomeCard {
+  id: string;
+  position: number;
+  isActive: boolean;
+  imageUrl: string;
+  linkUrl: string;
+  content: Record<HomeCardLanguage, HomeCardText>;
+}
+
+export interface HomeMemberText {
+  name: string;
+  city: string;
+  bio: string;
+  interests: string[];
+}
+
+export interface HomeMember {
+  id: string;
+  isActive: boolean;
+  imageUrl: string;
+  age: number | null;
+  content: Record<HomeCardLanguage, HomeMemberText>;
+}
+
 export interface SessionRow {
   id: string;
   ip: string | null;

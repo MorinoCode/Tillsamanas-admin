@@ -42,6 +42,8 @@ import ReportDetailPage from '@/app/(panel)/reports/[id]/page';
 import AppealsPage from '@/app/(panel)/appeals/page';
 import AppealDetailPage from '@/app/(panel)/appeals/[id]/page';
 import HostReviewsPage from '@/app/(panel)/host-reviews/page';
+import HomeCardsPage from '@/app/(panel)/home-cards/page';
+import HomeMembersPage from '@/app/(panel)/home-members/page';
 import SessionsPage from '@/app/(panel)/sessions/page';
 import AuditPage from '@/app/(panel)/audit/page';
 import EnforcementPage from '@/app/(panel)/enforcement/page';
@@ -146,6 +148,16 @@ const pageCases: PageCase[] = [
     name: 'host reviews',
     render: () => HostReviewsPage({ searchParams: Promise.resolve({}) }),
     paths: ['/host-reviews?status=PENDING'],
+  },
+  {
+    name: 'home cards',
+    render: () => HomeCardsPage(),
+    paths: ['/home-cards'],
+  },
+  {
+    name: 'home members',
+    render: () => HomeMembersPage(),
+    paths: ['/home-members'],
   },
   {
     name: 'sessions',

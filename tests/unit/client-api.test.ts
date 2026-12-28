@@ -33,6 +33,15 @@ describe('adminClientRequest', () => {
     expect(init.body).toBe('{"a":1}');
   });
 
+  it('sends a file as raw bytes', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('{"success":true}', { status: 201 }));
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+    await adminClientRequest('home-cards/image', { method: 'POST', body: file });
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.body).toBe(file);
+    expect((init.headers as Record<string, string>)['Content-Type']).toBe('application/octet-stream');
+  });
+
   it('maps network and invalid JSON failures', async () => {
     fetchMock.mockRejectedValueOnce(new Error('offline'));
     await expect(adminClientRequest('me')).rejects.toMatchObject({ code: 'NETWORK' });

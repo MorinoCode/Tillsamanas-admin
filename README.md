@@ -105,6 +105,8 @@ Additional controls:
 | `/enforcement` | Read-only member search by name, email or exact ID, direct suspension and event/message hide/restore. |
 | `/appeals` | Suspension appeals with accept/reject and a decision note. |
 | `/host-reviews` | Host requests with approve/reject. |
+| `/home-cards` | Home page carousel cards: image, text in three languages, link, order and visibility. |
+| `/home-members` | Home page member cards: photo, age, text in three languages and visibility. The page shows up to twelve in random order. |
 | `/sessions` | Moderator session inventory and revocation. |
 | `/audit` | Recent moderation actions and sign-in events. |
 

@@ -18,6 +18,14 @@ describe('normalizeModerationPath', () => {
       ['appeals', 'a1'],
       ['appeals', 'a1', 'accept'],
       ['appeals', 'a1', 'reject'],
+      ['home-cards'],
+      ['home-cards', 'image'],
+      ['home-cards', 'order'],
+      ['home-cards', 'c1'],
+      ['home-cards', 'c1', 'delete'],
+      ['home-members'],
+      ['home-members', 'p1'],
+      ['home-members', 'p1', 'delete'],
       ['host-reviews'],
       ['host-reviews', 'h1', 'approve'],
       ['host-reviews', 'h1', 'reject'],
@@ -46,6 +54,8 @@ describe('normalizeModerationPath', () => {
     expect(normalizeModerationPath(['auth', 'mfa'])).toBeNull();
     expect(normalizeModerationPath(['auth', 'logout'])).toBeNull();
     expect(normalizeModerationPath(['reports', 'r1', 'delete'])).toBeNull();
+    expect(normalizeModerationPath(['home-cards', 'c1', 'hide'])).toBeNull();
+    expect(normalizeModerationPath(['home-members', 'p1', 'hide'])).toBeNull();
     expect(normalizeModerationPath(['users', 'u1'])).toBeNull();
     expect(normalizeModerationPath(['users', 'u1', 'delete'])).toBeNull();
     expect(normalizeModerationPath(['events', 'e1', 'delete'])).toBeNull();

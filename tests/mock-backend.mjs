@@ -249,6 +249,8 @@ const server = http.createServer(async (req, res) => {
   }
   if (path === '/appeals' && method === 'GET') return json(res, 200, { success: true, count: 1, hasMore: false, nextCursor: null, data: [appeal] });
   if (path === '/appeals/a1' && method === 'GET') return json(res, 200, { success: true, data: appeal });
+  if (path === '/home-cards' && method === 'GET') return json(res, 200, { success: true, data: [] });
+  if (path === '/home-members' && method === 'GET') return json(res, 200, { success: true, data: [] });
   if (path === '/host-reviews' && method === 'GET') return json(res, 200, { success: true, count: 1, data: [hostReview] });
   if (path === '/auth/sessions' && method === 'GET') {
     return json(res, 200, {

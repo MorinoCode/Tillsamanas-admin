@@ -5,7 +5,9 @@ import {
   expiredResponse,
   forbiddenOrigin,
   isSameOrigin,
+  MAX_IMAGE_BODY_BYTES,
   noStore,
+  readBoundedBytes,
   readBoundedJson,
 } from '@/lib/http';
 import { normalizeModerationPath } from '@/lib/paths';
@@ -38,7 +40,10 @@ async function handle(request: Request, context: Context): Promise<NextResponse>
 
   let body: unknown;
   if (method === 'POST') {
-    const read = await readBoundedJson(request);
+    const read =
+      path === '/home-cards/image'
+        ? await readBoundedBytes(request, MAX_IMAGE_BODY_BYTES)
+        : await readBoundedJson(request);
     if (!read.ok) return read.response;
     body = read.body;
   }

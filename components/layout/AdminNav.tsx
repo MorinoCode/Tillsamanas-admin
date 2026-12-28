@@ -8,10 +8,12 @@ import {
   Activity,
   ClipboardList,
   Gavel,
+  Home,
   LayoutDashboard,
   MonitorSmartphone,
   ShieldAlert,
   ShieldCheck,
+  Users,
 } from '@/components/icons';
 
 const items = [
@@ -20,6 +22,8 @@ const items = [
   { href: '/enforcement', key: 'enforcement', icon: ShieldAlert },
   { href: '/appeals', key: 'appeals', icon: Gavel },
   { href: '/host-reviews', key: 'hostReviews', icon: ShieldCheck },
+  { href: '/home-cards', key: 'homeCards', icon: Home },
+  { href: '/home-members', key: 'homeMembers', icon: Users },
   { href: '/sessions', key: 'sessions', icon: MonitorSmartphone },
   { href: '/audit', key: 'audit', icon: Activity },
 ] as const;

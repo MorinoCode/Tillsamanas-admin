@@ -22,6 +22,15 @@ describe('backendRequest', () => {
     vi.unstubAllGlobals();
   });
 
+  it('sends raw bytes unchanged', async () => {
+    fetchMock.mockResolvedValueOnce(response(201, { success: true }));
+    const body = new Uint8Array([1, 2]);
+    await backendRequest('/home-cards/image', { token: 'tok', method: 'POST', body });
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.body).toBe(body);
+    expect((init.headers as Record<string, string>)['Content-Type']).toBe('application/octet-stream');
+  });
+
   it('forwards the bearer token, body and user agent', async () => {
     fetchMock.mockResolvedValueOnce(response(200, { success: true, data: { id: 'r1' } }));
     await expect(

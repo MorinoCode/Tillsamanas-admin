@@ -11,7 +11,9 @@
     "appealDetail": "Appeal detail",
     "hostReviews": "Host reviews",
     "sessions": "Sessions",
-    "audit": "Audit"
+    "audit": "Audit",
+    "homeCards": "Home cards",
+    "homeMembers": "Home members"
   },
   "language": {
     "label": "Language",
@@ -57,7 +59,9 @@
     "USER": "User",
     "REPORT": "Report",
     "HOST_REVIEW": "Host review",
-    "APPEAL": "Appeal"
+    "APPEAL": "Appeal",
+    "HOME_CARD": "Home card",
+    "HOME_MEMBER": "Home member card"
   },
   "reasons": {
     "HARASSMENT": "Harassment",
@@ -80,6 +84,8 @@
     "enforcement": "Enforcement",
     "appeals": "Appeals",
     "hostReviews": "Host reviews",
+    "homeCards": "Home cards",
+    "homeMembers": "Home members",
     "sessions": "Sessions",
     "audit": "Audit"
   },
@@ -425,7 +431,13 @@
     "HOST_REVIEW_APPROVED": "Approved host review",
     "HOST_REVIEW_REJECTED": "Rejected host review",
     "APPEAL_ACCEPTED": "Accepted appeal",
-    "APPEAL_REJECTED": "Rejected appeal"
+    "APPEAL_REJECTED": "Rejected appeal",
+    "HOME_CARD_CREATED": "Home card added",
+    "HOME_CARD_UPDATED": "Home cards updated",
+    "HOME_CARD_DELETED": "Home card deleted",
+    "HOME_MEMBER_CREATED": "Home member card added",
+    "HOME_MEMBER_UPDATED": "Home member card updated",
+    "HOME_MEMBER_DELETED": "Home member card deleted"
   },
   "authEvents": {
     "LOGIN_SUCCEEDED": "Signed in",
@@ -530,5 +542,62 @@
     "invalidInput": "Check the entered values and try again.",
     "conflict": "This record was changed or already decided. Reload the page and try again.",
     "cancelled": "Action cancelled."
+  },
+  "homeCards": {
+    "loadFailed": "The home page cards could not be loaded.",
+    "kicker": "Home page",
+    "title": "Carousel cards",
+    "intro": "These cards appear in the carousel on the home page, in this order. Changes are live for visitors right away.",
+    "add": "Add card",
+    "emptyTitle": "No cards yet",
+    "emptyBody": "The home page shows its empty state until you add a card.",
+    "visible": "Visible",
+    "hidden": "Hidden",
+    "edit": "Edit",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "delete": "Delete",
+    "deleting": "Deleting…",
+    "deleteTitle": "Delete this card?",
+    "deleteBody": "\"{title}\" is removed from the home page and cannot be recovered. To take it down for a while, hide it instead."
+  },
+  "homeCardEditor": {
+    "newTitle": "New card",
+    "editTitle": "Edit card",
+    "image": "Image",
+    "chooseImage": "Choose an image",
+    "uploading": "Uploading…",
+    "imageHint": "A photo or illustration up to 5 MB. A portrait or square image fits the card best.",
+    "imageTooLarge": "The image is larger than 5 MB.",
+    "imageRequired": "Choose an image first.",
+    "link": "Link",
+    "linkHint": "A page on this site such as {example}, or a full secure address.",
+    "isActive": "Show this card on the home page",
+    "fa": "Persian",
+    "sv": "Swedish",
+    "en": "English",
+    "cardTitle": "Title",
+    "subtitle": "Line under the title",
+    "description": "Description",
+    "buttonLabel": "Button text",
+    "facts": "Facts at the bottom of the card",
+    "factValue": "Fact {number}",
+    "factLabel": "Caption {number}",
+    "save": "Save card",
+    "saving": "Saving…",
+    "cancel": "Cancel"
+  },
+  "homeMembers": {
+    "loadFailed": "The home page member cards could not be loaded.",
+    "kicker": "Home page",
+    "title": "Member cards",
+    "intro": "These cards appear in the members section after the events carousel. The carousel shows up to twelve of the visible cards in random order. They are separate from real member accounts, so only use a person's photo and name with their consent.",
+    "emptyBody": "The home page invites visitors to create an account until you add a card.",
+    "name": "Name",
+    "city": "City",
+    "bio": "Short introduction",
+    "age": "Age (optional)",
+    "interests": "Interests",
+    "interest": "Interest {number}"
   }
 }

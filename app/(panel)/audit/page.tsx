@@ -46,6 +46,8 @@ export default async function AuditPage() {
     REPORT: tTargets('REPORT'),
     HOST_REVIEW: tTargets('HOST_REVIEW'),
     APPEAL: tTargets('APPEAL'),
+    HOME_CARD: tTargets('HOME_CARD'),
+    HOME_MEMBER: tTargets('HOME_MEMBER'),
   };
   const reasonLabels: Record<string, string> = {
     HARASSMENT: tReasons('HARASSMENT'),
@@ -70,6 +72,12 @@ export default async function AuditPage() {
     HOST_REVIEW_REJECTED: tAuditActions('HOST_REVIEW_REJECTED'),
     APPEAL_ACCEPTED: tAuditActions('APPEAL_ACCEPTED'),
     APPEAL_REJECTED: tAuditActions('APPEAL_REJECTED'),
+    HOME_CARD_CREATED: tAuditActions('HOME_CARD_CREATED'),
+    HOME_CARD_UPDATED: tAuditActions('HOME_CARD_UPDATED'),
+    HOME_CARD_DELETED: tAuditActions('HOME_CARD_DELETED'),
+    HOME_MEMBER_CREATED: tAuditActions('HOME_MEMBER_CREATED'),
+    HOME_MEMBER_UPDATED: tAuditActions('HOME_MEMBER_UPDATED'),
+    HOME_MEMBER_DELETED: tAuditActions('HOME_MEMBER_DELETED'),
   };
   const eventLabels: Record<string, string> = {
     LOGIN_SUCCEEDED: tAuthEvents('LOGIN_SUCCEEDED'),

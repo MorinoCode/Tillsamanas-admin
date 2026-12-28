@@ -23,6 +23,8 @@ export function isSameOrigin(request: Request): boolean {
 }
 
 export const MAX_JSON_BODY_BYTES = 16 * 1024;
+/** Matches the backend's own image limit. */
+export const MAX_IMAGE_BODY_BYTES = 5 * 1024 * 1024;
 
 export function payloadTooLarge(): NextResponse {
   return NextResponse.json(
@@ -38,18 +40,14 @@ export function invalidBody(): NextResponse {
   );
 }
 
-export type BoundedJsonResult =
-  | { ok: true; body: unknown }
-  | { ok: false; response: NextResponse };
+type BoundedResult<T> = { ok: true; body: T } | { ok: false; response: NextResponse };
+export type BoundedJsonResult = BoundedResult<unknown>;
 
-/**
- * Reads a JSON request body with a hard byte cap, so unauthenticated routes
- * cannot buffer an unbounded payload before validation.
- */
-export async function readBoundedJson(
+/** Reads a request body with a hard byte cap, so no route buffers an unbounded payload. */
+export async function readBoundedBytes(
   request: Request,
-  maxBytes: number = MAX_JSON_BODY_BYTES
-): Promise<BoundedJsonResult> {
+  maxBytes: number
+): Promise<BoundedResult<Uint8Array>> {
   const declared = Number(request.headers.get('content-length') ?? '0');
   if (Number.isFinite(declared) && declared > maxBytes) {
     return { ok: false, response: payloadTooLarge() };
@@ -82,8 +80,18 @@ export async function readBoundedJson(
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
+  return { ok: true, body: bytes };
+}
+
+/** Reads a JSON request body with the same cap. */
+export async function readBoundedJson(
+  request: Request,
+  maxBytes: number = MAX_JSON_BODY_BYTES
+): Promise<BoundedJsonResult> {
+  const read = await readBoundedBytes(request, maxBytes);
+  if (!read.ok) return read;
   try {
-    const text = new TextDecoder().decode(bytes);
+    const text = new TextDecoder().decode(read.body);
     return { ok: true, body: JSON.parse(text) as unknown };
   } catch {
     return { ok: false, response: invalidBody() };
