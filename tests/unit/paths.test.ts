@@ -6,6 +6,7 @@ describe('normalizeModerationPath', () => {
     const paths = [
       ['me'],
       ['stats'],
+      ['analytics'],
       ['actions'],
       ['auth-events'],
       ['reports'],

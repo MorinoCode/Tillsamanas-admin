@@ -3,6 +3,7 @@ const ID = '[A-Za-z0-9_-]{1,128}';
 const ALLOWED = [
   /^me$/,
   /^stats$/,
+  /^analytics$/,
   /^actions$/,
   /^auth-events$/,
   /^reports$/,
